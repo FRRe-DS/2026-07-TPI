@@ -10,6 +10,8 @@ on:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     services:
       postgres:
@@ -60,14 +62,58 @@ jobs:
       - name: Compilar
         run: dotnet build M8.Notificaciones.sln --no-restore -c Release
 
-      - name: Pruebas (unitarias, de API y de integración distribuida)
-        run: dotnet test M8.Notificaciones.sln --no-build -c Release --verbosity normal
+      - name: Verificar harness de resultados TRX
+        run: python3 -B -m unittest discover -s tests/ci
+
+      - name: Pruebas unitarias y de API
+        run: dotnet test M8.Notificaciones.sln --no-build -c Release --verbosity normal --filter "Category!=Integration"
+
+      - name: Pruebas de integración distribuida
+        run: >-
+          dotnet test M8.Notificaciones.sln --no-build -c Release --verbosity normal
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=m8-integration-${{ github.run_id }}-${{ github.run_attempt }}.trx"
+          --results-directory "$RUNNER_TEMP/m8-integration-results"
+
+      - name: Verificar resultados de integración
+        run: >-
+          python3 tests/ci/verify_trx.py
+          "$RUNNER_TEMP/m8-integration-results/m8-integration-${{ github.run_id }}-${{ github.run_attempt }}.trx"
 
   docker-image:
     # La imagen OCI tiene que construir siempre (RNF-04).
     runs-on: ubuntu-latest
     needs: build-test
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Construir la imagen de M8
         run: docker build -t m8-notificaciones:${{ github.sha }} .
+
+  publish-image:
+    runs-on: ubuntu-latest
+    needs: docker-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Iniciar sesión en GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        shell: bash
+      - name: Construir y publicar la imagen de M8
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "$image" .
+          docker push "$image"
