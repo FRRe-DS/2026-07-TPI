@@ -1,4 +1,8 @@
-FROM grafana/otel-lgtm:0.41.1
+FROM otel/opentelemetry-collector:0.148.0 AS upstream
 
-COPY --chmod=0644 m8-dashboards.yml /otel-lgtm/grafana/conf/provisioning/dashboards/m8-dashboards.yml
-COPY --chmod=0644 m8-dashboard.json /otel-lgtm/m8-dashboards/m8-dashboard.json
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates docker-cli python3
+COPY --from=upstream /otelcol /usr/local/bin/otelcol
+WORKDIR /opt/m8
+COPY collector.py sampler.py ./
+ENTRYPOINT ["python3", "-B", "collector.py"]
