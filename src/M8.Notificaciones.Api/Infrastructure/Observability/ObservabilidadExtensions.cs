@@ -39,7 +39,8 @@ public static class ObservabilidadExtensions
             o.SetResourceBuilder(ResourceBuilder.CreateEmpty().AddService(Telemetria.Nombre, autoGenerateServiceInstanceId: false));
             var opciones = new OtlpExporterOptions();
             ConfigurarOtlp(opciones);
-            if (builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] is { Length: > 0 } endpoint)
+            if (opciones.Protocol == OtlpExportProtocol.Grpc &&
+                builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] is { Length: > 0 } endpoint)
                 opciones.Endpoint = new Uri(endpoint);
             o.AddProcessor(new LogSeguro(new OtlpLogExporter(opciones)));
         });
@@ -47,8 +48,7 @@ public static class ObservabilidadExtensions
 
     private static void ConfigurarOtlp(OtlpExporterOptions opciones)
     {
-        // El SDK lee OTEL_EXPORTER_OTLP_ENDPOINT (por defecto http://localhost:4317).
-        opciones.Protocol = OtlpExportProtocol.Grpc;
+        // El SDK lee el protocolo y el endpoint desde las variables OTEL_EXPORTER_OTLP_*.
         opciones.ExportProcessorType = ExportProcessorType.Batch;
         opciones.TimeoutMilliseconds = 3000;
     }

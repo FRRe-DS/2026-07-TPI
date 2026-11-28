@@ -15,6 +15,18 @@ CLOUD = {
     'OTEL_EXPORTER_OTLP_ENDPOINT': 'https://otlp.example.test/otlp',
     'OTEL_EXPORTER_OTLP_HEADERS': 'Authorization=Basic%20dummy%3D,x-test=a%2Cb+c',
 }
+APP = dict(POSTGRES_DB='dummy', POSTGRES_USER='dummy', POSTGRES_PASSWORD='dummy',
+           RABBITMQ_USER='dummy', RABBITMQ_PASSWORD='dummy')
+
+
+def compose_config(env, *files, profile=None):
+    args = [arg for file in files for arg in ('-f', file)]
+    if profile:
+        args.extend(('--profile', profile))
+    result = subprocess.run(['docker', 'compose', '--env-file', '/dev/null', *args,
+                             'config', '--format', 'json'], cwd=ROOT, env=env,
+                            capture_output=True, check=True, text=True)
+    return json.loads(result.stdout)
 
 
 class CollectorConfigTest(unittest.TestCase):
@@ -58,27 +70,59 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['name'], 'm8-observability')
 
     def test_cloud_settings_belong_only_to_the_single_collector(self):
-        env = dict(os.environ, **CLOUD, POSTGRES_DB='dummy', POSTGRES_USER='dummy',
-                   POSTGRES_PASSWORD='dummy', RABBITMQ_USER='dummy', RABBITMQ_PASSWORD='dummy')
+        env = dict(os.environ, **CLOUD, **APP)
 
-        env.pop('Observabilidad__Habilitada', None)
-        env.pop('M8_OTLP_ENDPOINT', None)
+        for key in ('Observabilidad__Habilitada', 'M8_OTLP_ENDPOINT', 'M8_OTLP_PROTOCOL', 'M8_OTLP_HEADERS'):
+            env.pop(key, None)
 
         def services(*files):
-            args = [arg for file in files for arg in ('-f', file)]
-            result = subprocess.run(['docker', 'compose', '--env-file', '/dev/null', *args,
-                                     'config', '--format', 'json'], cwd=ROOT, env=env,
-                                    capture_output=True, check=True, text=True)
-            return json.loads(result.stdout)['services']
+            return compose_config(env, *files)['services']
 
         obs = services('observability/compose.yml')
         self.assertEqual(list(obs), ['collector'])
         self.assertTrue(CLOUD.items() <= obs['collector']['environment'].items())
         base = services('docker-compose.yml')['m8-api']
         self.assertEqual(base['environment']['Observabilidad__Habilitada'], 'false')
-        self.assertNotEqual(base['environment']['OTEL_EXPORTER_OTLP_ENDPOINT'], CLOUD['OTEL_EXPORTER_OTLP_ENDPOINT'])
+        self.assertEqual(base['environment']['OTEL_EXPORTER_OTLP_ENDPOINT'], 'http://collector:4317')
+        self.assertEqual(base['environment']['OTEL_EXPORTER_OTLP_PROTOCOL'], 'grpc')
+        self.assertFalse(base['environment'].get('OTEL_EXPORTER_OTLP_HEADERS'))
+        self.assertEqual(set(base['networks']), {'default'})
         api = services('docker-compose.yml', 'observability/app.compose.yml')['m8-api']
         self.assertEqual(api['environment']['Observabilidad__Habilitada'], 'true')
         self.assertEqual(api['environment']['OTEL_EXPORTER_OTLP_ENDPOINT'], 'http://collector:4317')
-        self.assertNotIn('OTEL_EXPORTER_OTLP_HEADERS', api['environment'])
+        self.assertEqual(api['environment']['OTEL_EXPORTER_OTLP_PROTOCOL'], 'grpc')
+        self.assertFalse(api['environment'].get('OTEL_EXPORTER_OTLP_HEADERS'))
         self.assertEqual(set(api['networks']), {'default', 'observability'})
+
+    def test_direct_app_otlp_settings_do_not_override_collector_routing(self):
+        direct = {
+            'ENDPOINT': 'https://app.example.test/otlp',
+            'PROTOCOL': 'http/protobuf',
+            'HEADERS': 'x-test=direct-dummy',
+        }
+        env = dict(os.environ, **CLOUD, **APP,
+                   **{f'M8_OTLP_{key}': value for key, value in direct.items()})
+        base = compose_config(env, 'docker-compose.yml')['services']['m8-api']['environment']
+        for key, value in direct.items():
+            self.assertEqual(base[f'OTEL_EXPORTER_OTLP_{key}'], value)
+        api = compose_config(env, 'docker-compose.yml', 'observability/app.compose.yml')
+        collector_env = api['services']['m8-api']['environment']
+        self.assertEqual(collector_env['OTEL_EXPORTER_OTLP_ENDPOINT'], 'http://collector:4317')
+        self.assertEqual(collector_env['OTEL_EXPORTER_OTLP_PROTOCOL'], 'grpc')
+        self.assertFalse(collector_env.get('OTEL_EXPORTER_OTLP_HEADERS'))
+        self.assertTrue(api['networks']['observability']['external'])
+
+    def test_k6_shares_the_app_network_without_cloud_configuration(self):
+        env = dict(os.environ, **APP)
+        for key in CLOUD:
+            env.pop(key, None)
+        files = ('docker-compose.yml', 'scripts/k6/compose.yml')
+        self.assertNotIn('k6', compose_config(env, *files)['services'])
+        config = compose_config(env, *files, profile='load-test')
+        k6 = config['services']['k6']
+        self.assertNotIn('observability', config['networks'])
+        self.assertEqual(set(k6['networks']), set(config['services']['m8-api']['networks']))
+        self.assertEqual(k6['environment']['BASE_URL'], 'http://m8-api:8080')
+        self.assertTrue(any(volume['source'] == str(ROOT / 'scripts/k6') and
+                            volume['target'] == '/scripts' and volume['read_only']
+                            for volume in k6['volumes']))
