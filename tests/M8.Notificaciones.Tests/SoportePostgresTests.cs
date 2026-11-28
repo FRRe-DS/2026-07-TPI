@@ -11,6 +11,7 @@ using M8.Notificaciones.Tests.Viajes;
 
 namespace M8.Notificaciones.Tests;
 
+[Xunit.Trait("Category", "Integration")]
 public class SoportePostgresTests
 {
     [PostgresFact]

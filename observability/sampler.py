@@ -18,10 +18,12 @@ DEFAULT_COMPOSE = Path(__file__).resolve().parent.parent / 'docker-compose.yml'
 BYTE_FACTORS = {'B': 1, **{f'{p}B': 1000 ** i for i, p in enumerate('KMGTPE', 1)},
                 **{f'{p}IB': 1024 ** i for i, p in enumerate('KMGTPE', 1)}}
 PS_FORMAT = '[{{json .Name}},{{json .Service}},{{json .State}}]'
-STATS_FORMAT = '[{{json .Name}},{{json .CPUPerc}},{{json .MemUsage}},{{json .NetIO}}]'
+DOCKER_PS_FORMAT = '[{{json .Names}},{{json (.Label "com.docker.compose.service")}},{{json .State}}]'
+STATS_FORMAT = '[{{json .Name}},{{json .CPUPerc}},{{json .MemUsage}},{{json .NetIO}},{{json .BlockIO}}]'
+SIZE_FORMAT = '[{{json .Name}},{{json .SizeRw}}]'
 
 
-def docker_rows(args, cwd, timeout, width):
+def docker_rows(args, cwd, timeout, *types):
     try:
         result = subprocess.run(['docker', *args], cwd=cwd, timeout=timeout, check=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -35,7 +37,7 @@ def docker_rows(args, cwd, timeout, width):
             row = json.loads(line)
         except ValueError:
             continue
-        if isinstance(row, list) and len(row) == width and all(isinstance(v, str) for v in row):
+        if isinstance(row, list) and len(row) == len(types) and all(type(v) is t for v, t in zip(row, types)):
             rows.append(row)
     return rows
 
@@ -65,14 +67,24 @@ def attr(key, value):
 
 
 def collect(compose_file, project_name, timeout):
-    compose = ['compose', '--file', str(compose_file)]
-    if project_name:
-        compose.extend(['--project-name', project_name])
-    rows = docker_rows([*compose, 'ps', '--all', '--format', PS_FORMAT], compose_file.parent, timeout, 3)
+    cwd = compose_file.parent if compose_file else None
+    if compose_file:
+        command = ['compose', '--file', str(compose_file)]
+        if project_name:
+            command.extend(['--project-name', project_name])
+        command.extend(['ps', '--all', '--format', PS_FORMAT])
+    elif project_name:
+        command = ['ps', '--all', '--filter', f'label=com.docker.compose.project={project_name}',
+                   '--format', DOCKER_PS_FORMAT]
+    else:
+        return []
+    rows = docker_rows(command, cwd, timeout, str, str, str)
     containers = {name: (service, state) for name, service, state in rows if name and service and state}
     running = [name for name, (_, state) in containers.items() if state == 'running']
     stats = docker_rows(['stats', '--no-stream', '--format', STATS_FORMAT, '--', *running],
-                        compose_file.parent, timeout, 4) if running else []
+                        cwd, timeout, str, str, str, str, str) if running else []
+    sizes = docker_rows(['inspect', '--size', '--type', 'container', '--format', SIZE_FORMAT, '--', *running],
+                        cwd, timeout, str, int) if running else []
     timestamp = str(time.time_ns())
     metrics = {}
 
@@ -90,20 +102,27 @@ def collect(compose_file, project_name, timeout):
 
     for name, (_, state) in containers.items():
         point('running', name, int(state == 'running'))
-    for name, cpu, mem, net in stats:
+    for name, cpu, mem, net, block in stats:
         if name not in running:
             continue
         rx, _, tx = net.partition('/')
+        read, _, written = block.partition('/')
         point('cpu.percent', name, cpu_value(cpu))
         point('memory', name, bytes_value(mem.partition('/')[0]), 'By')
         point('network.receive', name, bytes_value(rx), 'By')
         point('network.transmit', name, bytes_value(tx), 'By')
+        point('disk.read', name, bytes_value(read), 'By')
+        point('disk.write', name, bytes_value(written), 'By')
+    for docker_name, size in sizes:
+        name = docker_name.removeprefix('/')
+        if name in running and 0 <= size < 2**63:
+            point('disk.writable', name, size, 'By')
     return list(metrics.values())
 
 
-def export_metrics(port, metrics, timeout):
+def export_metrics(port, metrics, timeout, service_name='m8-docker-sampler'):
     payload = {'resourceMetrics': [{
-        'resource': {'attributes': [attr('service.name', 'm8-docker-sampler')]},
+        'resource': {'attributes': [attr('service.name', service_name)]},
         'scopeMetrics': [{'scope': {'name': 'm8.docker'}, 'metrics': metrics}],
     }]}
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
@@ -124,7 +143,9 @@ def export_metrics(port, metrics, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--compose-file', type=Path, default=DEFAULT_COMPOSE)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--compose-file', type=Path, default=DEFAULT_COMPOSE)
+    source.add_argument('--docker-project', help='seleccionar por etiqueta de proyecto, sin Docker Compose')
     parser.add_argument('--project-name', help='mismo proyecto que docker compose -p')
     parser.add_argument('--port', type=int, default=os.getenv('M8_OBS_OTLP_HTTP_PORT') or '4318')
     parser.add_argument('--interval', type=float, default=15, help='segundos entre muestreos')
@@ -135,15 +156,16 @@ def main():
         parser.error('--port debe estar entre 1 y 65535')
     if not all(math.isfinite(n) and n > 0 for n in (args.interval, args.timeout)):
         parser.error('--interval y --timeout deben ser finitos y mayores a cero')
-    compose_file = args.compose_file.resolve()
-    if not compose_file.is_file():
+    compose_file = None if args.docker_project else args.compose_file.resolve()
+    if compose_file is not None and not compose_file.is_file():
         parser.error('no se encontró el archivo Compose indicado')
     logging.basicConfig(format='%(asctime)s %(levelname)s %(message)s', level=logging.WARNING)
     try:
         while True:
-            metrics = collect(compose_file, args.project_name, args.timeout)
+            metrics = collect(compose_file, args.docker_project or args.project_name, args.timeout)
             if metrics:
-                export_metrics(args.port, metrics, args.timeout)
+                export_metrics(args.port, metrics, args.timeout,
+                               os.getenv('OTEL_SERVICE_NAME') or 'm8-docker-sampler')
             if args.once:
                 return
             time.sleep(args.interval)

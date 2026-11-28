@@ -21,9 +21,9 @@ services:
       - Redis__ConnectionString=redis:6379
       # Telemetría optativa: no agrega dependencias ni redes a este Compose.
       - Observabilidad__Habilitada=${Observabilidad__Habilitada:-false}
-      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4317}
-      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS:-}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=${M8_OTLP_PROTOCOL:-grpc}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${M8_OTLP_ENDPOINT:-http://collector:4317}
+      - OTEL_EXPORTER_OTLP_HEADERS=${M8_OTLP_HEADERS:-}
       # Retraso de la proyección CQRS (ms) entre el comando y la vista consultable. Ver docs/DECISIONES.md.
       - Proyeccion__RetrasoMs=${Proyeccion__RetrasoMs:-3000}
       # Seguridad (TP2): tokens del Keycloak de la cátedra (repo 2026-TPI, carpeta keycloak),
@@ -40,9 +40,6 @@ services:
       - Notificaciones__Smtp__Puerto=1025
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    networks:
-      - default
-      - observability
     depends_on:
       # Espera a que cada dependencia esté lista; si no, la API intenta migrar o conectarse antes de tiempo.
       postgres:
@@ -124,8 +121,3 @@ volumes:
   postgres_data:
   rabbitmq_data:
   redis_data:
-
-networks:
-  default: {}
-  observability:
-    name: m8-observability

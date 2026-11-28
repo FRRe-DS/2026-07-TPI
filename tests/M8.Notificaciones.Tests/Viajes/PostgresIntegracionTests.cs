@@ -30,6 +30,7 @@ public sealed class PostgresFactAttribute : FactAttribute
 /// índices únicos de PostgreSQL frenan de verdad la concurrencia y que las
 /// fechas viajan bien a timestamptz. Cada test usa una base temporal propia.
 /// </summary>
+[Xunit.Trait("Category", "Integration")]
 public class PostgresIntegracionTests
 {
     private static M8DbContext CrearContexto(string cadena) =>

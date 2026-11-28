@@ -41,6 +41,7 @@ public sealed class InfraFactAttribute : FactAttribute
 /// la topología de colas, la cola de errores, el SET NX de Redis y los índices
 /// únicos de PostgreSQL bajo concurrencia.
 /// </summary>
+[Xunit.Trait("Category", "Integration")]
 public class InfraestructuraRealTests
 {
     public const string VarRabbit = "M8_TEST_RABBITMQ"; // amqp://usuario:clave@localhost:5672
