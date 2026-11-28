@@ -2,6 +2,8 @@
 
 Run k6 with the [observability Compose file](../../observability/compose.yml); no host installation is needed. The API Compose file creates the shared `m8-observability` network, so start the API stack first; the k6 container then connects to `m8-api:8080` using Compose DNS. Start local Grafana with `docker compose -f observability/compose.yml up -d --build lgtm`. Use an **isolated test stack** with a mail sink such as Mailpit. These scripts create QR and notification records. Enable API telemetry (`Observabilidad__Habilitada=true`) and check that Grafana receives the metrics before measuring.
 
+See the [November 2026 Docker benchmark](RESULTS-2026-11-28.md) for a complete run and the observed limits.
+
 ## Run one workload at a time
 
 With the API running, start with a single request per script from the repository root. For notifications, export the token and test recipient [below](#prepare-notification-contacts) first. A plain `docker compose up` does not start k6.
