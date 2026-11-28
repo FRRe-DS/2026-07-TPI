@@ -161,3 +161,4 @@ TestResults/
 
 # Local k6 result artifacts
 .k6-results/
+odd/
