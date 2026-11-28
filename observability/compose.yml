@@ -11,6 +11,18 @@ services:
     networks:
       - observability
 
+  k6:
+    image: grafana/k6:v1
+    profiles: [load-test]
+    command: [version]
+    environment:
+      BASE_URL: http://m8-api:8080
+    volumes:
+      - ../scripts/k6:/scripts:ro
+    networks:
+      - observability
+
 networks:
   observability:
     name: m8-observability
+    external: true

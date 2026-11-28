@@ -20,7 +20,7 @@ services:
       - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}
       - Redis__ConnectionString=redis:6379
       # Telemetría optativa: no agrega dependencias ni redes a este Compose.
-      - Observabilidad__Habilitada=${Observabilidad__Habilitada:-false}
+      - Observabilidad__Habilitada=${Observabilidad__Habilitada:-true}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4317}
       # Retraso de la proyección CQRS (ms) entre el comando y la vista consultable. Ver docs/DECISIONES.md.
       - Proyeccion__RetrasoMs=${Proyeccion__RetrasoMs:-3000}
@@ -38,6 +38,9 @@ services:
       - Notificaciones__Smtp__Puerto=1025
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - observability
     depends_on:
       # Espera a que cada dependencia esté lista; si no, la API intenta migrar o conectarse antes de tiempo.
       postgres:
@@ -119,3 +122,8 @@ volumes:
   postgres_data:
   rabbitmq_data:
   redis_data:
+
+networks:
+  default: {}
+  observability:
+    name: m8-observability
