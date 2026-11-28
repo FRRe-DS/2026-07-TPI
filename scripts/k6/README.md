@@ -15,26 +15,52 @@ docker compose -f observability/compose.yml run --rm --no-deps \
 
 The container uses the API's internal port `8080`; the host-published `API_PORT` is not used. To target a different API, add `-e BASE_URL=<test-url>` before the `k6` service name. Check for a **201** from QR and a **202** from notifications, then verify that the notification actually reached the test inbox.
 
-Run each command separately at **50, 100, 500, and 1000** constant VUs. Change `VUS` between runs; each VU sends one request per iteration, then waits one second.
+## Compare the four load levels
+
+Run A (50 VUs), B (100), C (500), and D (1000) **separately for each workload**. Use the same app build, environment, fixtures, timing and telemetry settings for every run. The measured profile starts at zero, ramps to the target in **10 s**, holds it for **45 s**, then ramps down to zero in **10 s**. Each VU waits one second after each request. There are no pass/fail performance thresholds: report degradation rather than hiding it.
 
 ```bash
-VUS=50
-docker compose -f observability/compose.yml run --rm --no-deps k6 run --vus "$VUS" --duration 1m /scripts/qr.js
-docker compose -f observability/compose.yml run --rm --no-deps \
-  -e ACCESS_TOKEN -e RECIPIENT_ID -e RETRY_RECIPIENT_ID \
-  k6 run --vus "$VUS" --duration 1m /scripts/notifications.js
+export PERF_VUS=50                     # repeat with 100, 500, and 1000
+mkdir -p .k6-results
+
+docker compose -f observability/compose.yml run --rm --no-deps -T \
+  --user "$(id -u):$(id -g)" -v "$PWD/.k6-results:/results" -e PERF_VUS \
+  k6 run --summary-export="/results/qr-${PERF_VUS}.json" /scripts/qr.js
+
+docker compose -f observability/compose.yml run --rm --no-deps -T \
+  --user "$(id -u):$(id -g)" -v "$PWD/.k6-results:/results" \
+  -e PERF_VUS -e ACCESS_TOKEN -e RECIPIENT_ID \
+  k6 run --summary-export="/results/notifications-${PERF_VUS}.json" /scripts/notifications.js
 ```
 
-QR uses a new trip ID on each request so VUs do not compete to replace the same QR. Use disposable Redis: expired QR token records are retained beyond the QR's 30-second validity.
+Run one command at a time and let notifications drain before the next run. For repeatability, agree on timing, an idle host or a separate generator, initial data/volumes, healthy or retry-mixed contacts, and the drain timeout before collecting results. The timing can be overridden with `PERF_RAMP_UP_SECONDS`, `PERF_STEADY_SECONDS`, and `PERF_RAMP_DOWN_SECONDS` (positive integer seconds); pass the same overrides with Compose `-e` flags. Do not mix `--vus` or `--duration` with the measured profile.
 
-## Read the results in Grafana
+If SELinux blocks Docker bind mounts, use a local Compose override with a disposable copy of the scripts mounted at `/scripts:ro,Z` and add `:Z` to the results volume. Do not relabel the entire repository.
 
-Use the [M8 dashboard](../../observability/m8-dashboard.json). For each workload and VU level, select a time range covering an exported baseline sample, the run, and the final metric export. For notifications, wait until the test recipients have no `PENDIENTE` notifications before taking the final sample or starting the next level. Keep other traffic out of the window.
+| What to record | Where to get it |
+| --- | --- |
+| Response time | `plateau_latency`: average, p50 (`med` in summary JSON), p90, p95, p99, and maximum, in ms. |
+| Throughput | `plateau_requests.count / PERF_STEADY_SECONDS` (45 by default). The rate printed by k6 uses the **entire** run as its denominator; do not use it for the plateau. |
+| Errors | `100 × plateau_errors.value`: any response other than 201 (QR) or 202 (notifications), including transport failures. The measured profile uses a 10 s request timeout. |
+| Resources | CPU, memory and RX/TX for the API and its dependencies, plus the k6 container if the generator shares the host. Save periodic samples, not only the final snapshot. Docker CPU percentages can exceed 100% on multi-core machines. |
+| Module behavior | Before/after deltas for QR outcomes and notification terminal states/retries, peak pending notices, time to drain, and API status/latency trends in Grafana. |
+
+The plateau metrics count requests **started** during the stable window and measure them when they complete. Compare module outcomes over the full run, including ramps and notification drain; those counts do not have the same denominator as the plateau. QR uses a unique trip ID for each POST. Use disposable Redis: QR tokens remain stored beyond their validity.
+
+## Record resources and module outcomes
+
+Use the [M8 dashboard](../../observability/m8-dashboard.json). Save UTC boundaries for the first and last k6 request, and a final timestamp after the last metric export. Run the existing Docker sampler alongside the test to feed Grafana, or save timestamped `docker stats` samples. If using the sampler, start it from the API project with the same Compose project name and an available OTLP/HTTP endpoint (default port 4318):
+
+```bash
+python3 observability/sampler.py --interval 5
+```
+
+Verify baseline samples before starting. Keep other traffic out and wait for at least one confirmed export after the final result. For notifications, check the test recipients have no `PENDIENTE` notices before each load level. If the agreed drain limit is reached, report the outstanding count and isolate or drain it before running the next level.
 
 | Panel | What the percentage counts |
 | --- | --- |
 | `QR generados correctamente` | `generado` divided by all finalized QR generations. The k6 check is **201 responses divided by all POSTs**, so it also includes requests rejected before generation or lost at the HTTP layer in its denominator. |
-| `Notificaciones aceptadas` | `enviada` divided by all finalized notifications. Provider acceptance is not confirmed delivery; HTTP 202 only means the notification was registered. |
+| `Notificaciones aceptadas` | `enviada` divided by all finalized notifications. SMTP acceptance is not confirmed delivery; HTTP 202 only means the notification was registered. |
 | `Notificaciones con reintentos` | `reintentada=si` divided by all finalized notifications. Each notification is counted once, when it first reaches a terminal state. |
 
 ## Prepare notification contacts
