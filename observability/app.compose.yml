@@ -1,0 +1,14 @@
+# Archivo adicional del Compose principal; no levanta observabilidad.
+services:
+  m8-api:
+    environment:
+      Observabilidad__Habilitada: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+    networks:
+      - default
+      - observability
+
+networks:
+  observability:
+    external: true
+    name: m8-observability

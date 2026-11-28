@@ -24,18 +24,39 @@ def values(metrics):
 
 class SamplerTest(unittest.TestCase):
     @patch('subprocess.run')
+    def test_collector_samples_disk_and_io_for_its_compose_project(self, run):
+        run.side_effect = [
+            docker_output('["api-1","api","running"]\n'),
+            docker_output('["api-1","1%","8MiB / 1GiB","4kB / 5kB","2kB / 3kB"]\n'),
+            docker_output('["/api-1",123456]\n["/other",999]\n'),
+        ]
+
+        metrics = values(sampler.collect(None, 'demo', 5))
+
+        listing, stats, inspect = (call.args[0] for call in run.call_args_list)
+        self.assertIn('label=com.docker.compose.project=demo', listing)
+        self.assertEqual(stats[-2:], ['--', 'api-1'])
+        self.assertEqual(inspect[-2:], ['--', 'api-1'])
+        self.assertEqual(metrics[('m8.container.disk.writable', ('api', 'api-1'))], '123456')
+        self.assertEqual(metrics[('m8.container.disk.read', ('api', 'api-1'))], '2000')
+        self.assertEqual(metrics[('m8.container.disk.write', ('api', 'api-1'))], '3000')
+        self.assertEqual(metrics[('m8.container.network.transmit', ('api', 'api-1'))], '5000')
+        self.assertFalse(any('other' in attrs for _, attrs in metrics))
+
+    @patch('subprocess.run')
     def test_exports_gauges_only_for_the_selected_project(self, run):
         run.side_effect = [
             docker_output('["m8-api-1","m8-api","running"]\n["m8-db-1","db","exited"]\n'
                           '["m8-cache-1","redis","running"]\n'),
-            docker_output('["m8-api-1","1.25%","12.5MiB / 1GiB","2.5kB / 700B"]\n'
-                          '["m8-cache-1","--","-- / --","0B / 3MB"]\n'
-                          '["unrelated-1","99%","99MiB / 1GiB","0B / 0B"]\n'),
+            docker_output('["m8-api-1","1.25%","12.5MiB / 1GiB","2.5kB / 700B","--"]\n'
+                          '["m8-cache-1","--","-- / --","0B / 3MB","--"]\n'
+                          '["unrelated-1","99%","99MiB / 1GiB","0B / 0B","--"]\n'),
+            docker_output(''),
         ]
 
         metrics = values(sampler.collect(COMPOSE, 'demo', 7))
 
-        ps, stats = (call.args[0] for call in run.call_args_list)
+        ps, stats, _ = (call.args[0] for call in run.call_args_list)
         self.assertEqual(ps[:8], ['docker', 'compose', '--file', str(COMPOSE),
                                   '--project-name', 'demo', 'ps', '--all'])
         self.assertEqual(stats[:3], ['docker', 'stats', '--no-stream'])
@@ -59,7 +80,7 @@ class SamplerTest(unittest.TestCase):
     @patch('subprocess.run')
     def test_stats_timeout_still_exports_running_state(self, run):
         run.side_effect = [docker_output('["api-1","api","running"]\n'),
-                           subprocess.TimeoutExpired('docker stats', 7)]
+                           subprocess.TimeoutExpired('docker stats', 7), docker_output('')]
         with self.assertLogs('sampler', level='WARNING'):
             metrics = values(sampler.collect(COMPOSE, None, 7))
         self.assertEqual(metrics, {('m8.container.running', ('api', 'api-1')): '1'})
