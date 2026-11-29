@@ -80,6 +80,36 @@ jobs:
           python3 tests/ci/verify_trx.py
           "$RUNNER_TEMP/m8-integration-results/m8-integration-${{ github.run_id }}-${{ github.run_attempt }}.trx"
 
+  e2e-m8:
+    name: E2E desplegado de M8
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Ejecutar escenarios E2E contra M8 y sus dependencias
+        run: >-
+          docker compose
+          --project-name "m8-e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          --env-file e2e/compose.env
+          -f e2e/docker-compose.yml
+          up --build --abort-on-container-exit --exit-code-from e2e
+
+      - name: Limpiar el stack E2E
+        if: always()
+        run: >-
+          docker compose
+          --project-name "m8-e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          --env-file e2e/compose.env
+          -f e2e/docker-compose.yml
+          down --volumes --remove-orphans
+
   docker-image:
     # La imagen OCI tiene que construir siempre (RNF-04).
     runs-on: ubuntu-latest
