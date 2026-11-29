@@ -158,3 +158,7 @@ appsettings.Local.json
 
 # Resultados de dotnet test (cobertura y logs)
 TestResults/
+
+# Local k6 result artifacts
+.k6-results/
+odd/

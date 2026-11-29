@@ -1,0 +1,28 @@
+name: m8-observability
+
+services:
+  collector:
+    build:
+      context: .
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    environment:
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:?Falta OTEL_SERVICE_NAME}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?Falta OTEL_EXPORTER_OTLP_ENDPOINT}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:?Falta OTEL_EXPORTER_OTLP_PROTOCOL}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:?Falta OTEL_EXPORTER_OTLP_HEADERS}
+      M8_METRICS_COMPOSE_PROJECT: ${M8_METRICS_COMPOSE_PROJECT:-2026-07-tpi}
+    ports:
+      - "127.0.0.1:${M8_OBS_OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${M8_OBS_OTLP_HTTP_PORT:-4318}:4318"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - observability
+
+networks:
+  observability:
+    name: m8-observability
