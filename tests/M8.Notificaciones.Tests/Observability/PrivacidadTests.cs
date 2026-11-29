@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using M8.Notificaciones.Api.Features.Documentos.Services;
@@ -30,7 +29,8 @@ public class PrivacidadTests
             s.TraceStateString, s.Parent?.TraceStateString, s.Events.Any(), s.TagObjects.ToDictionary(t => t.Key, t => t.Value)));
         var logs = new Captura<LogRecord, LogRecord>(l => l);
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
+        // A diferencia de TestServer, Kestrel espera las solicitudes en curso al detenerse.
+        builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Configuration["Observabilidad:Habilitada"] = "true";
         builder.AddObservabilidadM8();
         builder.Services.AddOpenTelemetry().WithTracing(t => t.AddProcessor(spans));
@@ -46,7 +46,10 @@ public class PrivacidadTests
             return Results.Ok();
         });
         await app.StartAsync();
-        using var cliente = app.GetTestClient();
+        using var cliente = new HttpClient(new SocketsHttpHandler { ActivityHeadersPropagator = null })
+        {
+            BaseAddress = new Uri(app.Urls.Single())
+        };
         using var solicitud = new HttpRequestMessage(HttpMethod.Get, $"/seguro/{privado}?token={privado}");
         solicitud.Headers.Add("traceparent", "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01");
         solicitud.Headers.Add("tracestate", $"externo={privado}");
