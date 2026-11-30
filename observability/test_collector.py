@@ -111,18 +111,3 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(collector_env['OTEL_EXPORTER_OTLP_PROTOCOL'], 'grpc')
         self.assertFalse(collector_env.get('OTEL_EXPORTER_OTLP_HEADERS'))
         self.assertTrue(api['networks']['observability']['external'])
-
-    def test_k6_shares_the_app_network_without_cloud_configuration(self):
-        env = dict(os.environ, **APP)
-        for key in CLOUD:
-            env.pop(key, None)
-        files = ('docker-compose.yml', 'scripts/k6/compose.yml')
-        self.assertNotIn('k6', compose_config(env, *files)['services'])
-        config = compose_config(env, *files, profile='load-test')
-        k6 = config['services']['k6']
-        self.assertNotIn('observability', config['networks'])
-        self.assertEqual(set(k6['networks']), set(config['services']['m8-api']['networks']))
-        self.assertEqual(k6['environment']['BASE_URL'], 'http://m8-api:8080')
-        self.assertTrue(any(volume['source'] == str(ROOT / 'scripts/k6') and
-                            volume['target'] == '/scripts' and volume['read_only']
-                            for volume in k6['volumes']))

@@ -1,101 +1,63 @@
-# Run M8 load tests at 50, 100, 500, and 1000 VUs
+# M8 Performance Tests (Grafana k6)
 
-Run k6 with the [load-test Compose override](compose.yml); no host installation or Grafana credentials are needed to generate traffic. Start an **isolated test stack** with a mail sink such as Mailpit. These scripts create QR and notification records. k6 reaches `m8-api:8080` on the API project's default network. Use the same Compose project name for the API and k6 (including the same `-p` value if you set one).
+Run the full k6 load suite against an **already running** M8 stack (`docker compose up`) and external Keycloak (`localhost:8080`). No new containers are created.
 
-For a measured run with Grafana Cloud, [start the Collector and enable API telemetry](../../observability/README.md). Confirm Grafana receives metrics before measuring. The API sends gRPC to the Collector; the Collector alone gets the Cloud credentials. To use a different OTLP receiver directly, start the API without the Collector override and set `Observabilidad__Habilitada=true`, `M8_OTLP_ENDPOINT`, `M8_OTLP_PROTOCOL` (`grpc` or `http/protobuf`), and, if required, `M8_OTLP_HEADERS` for that receiver.
+## Prerequisites
 
-See the [November 2026 Docker benchmark](RESULTS-2026-11-28.md) for a complete run and the observed limits.
+- M8 stack running (`docker compose up`), healthy at `http://localhost:8088` (or `API_PORT` / `BASE_URL`).
+- Course Keycloak running at `http://localhost:8080/realms/ds-2026-realm`.
+- `KEYCLOAK_CLIENT_SECRET` set in `.env` (or exported in your shell) for client **`grupo-07`** (mapped to `SERVICIO` and `OPERADOR` in development).
+- Local `k6` binary in `PATH`, Python 3.10+, and optional `docker` CLI for `docker stats` sampling.
 
-## Run one workload at a time
-
-With the API running, start with a single request per script from the repository root. For notifications, export the token and test recipient [below](#prepare-notification-contacts) first. A plain `docker compose up` does not start k6.
-
-```bash
-docker compose -f docker-compose.yml -f scripts/k6/compose.yml run --rm --no-deps k6 run --vus 1 --iterations 1 /scripts/qr.js
-docker compose -f docker-compose.yml -f scripts/k6/compose.yml run --rm --no-deps \
-  -e ACCESS_TOKEN -e RECIPIENT_ID -e RETRY_RECIPIENT_ID \
-  k6 run --vus 1 --iterations 1 /scripts/notifications.js
-```
-
-The container uses the API's internal port `8080`; the host-published `API_PORT` is not used. To target a different API, add `-e BASE_URL=<test-url>` before the `k6` service name. Check for a **201** from QR and a **202** from notifications, then verify that the notification actually reached the test inbox.
-
-## Compare the four load levels
-
-Run A (50 VUs), B (100), C (500), and D (1000) **separately for each workload**. Use the same app build, environment, fixtures, timing and telemetry settings for every run. The measured profile starts at zero, ramps to the target in **10 s**, holds it for **45 s**, then ramps down to zero in **10 s**. Each VU waits one second after each request. There are no pass/fail performance thresholds: report degradation rather than hiding it.
+## Run the suite
 
 ```bash
-export PERF_VUS=50                     # repeat with 100, 500, and 1000
-mkdir -p .k6-results
-
-docker compose -f docker-compose.yml -f scripts/k6/compose.yml run --rm --no-deps -T \
-  --user "$(id -u):$(id -g)" -v "$PWD/.k6-results:/results" -e PERF_VUS \
-  k6 run --summary-export="/results/qr-${PERF_VUS}.json" /scripts/qr.js
-
-docker compose -f docker-compose.yml -f scripts/k6/compose.yml run --rm --no-deps -T \
-  --user "$(id -u):$(id -g)" -v "$PWD/.k6-results:/results" \
-  -e PERF_VUS -e ACCESS_TOKEN -e RECIPIENT_ID \
-  k6 run --summary-export="/results/notifications-${PERF_VUS}.json" /scripts/notifications.js
+python3 scripts/k6/run_suite.py
 ```
 
-Run one command at a time and let notifications drain before the next run. For repeatability, agree on timing, an idle host or a separate generator, initial data/volumes, healthy or retry-mixed contacts, and the drain timeout before collecting results. The timing can be overridden with `PERF_RAMP_UP_SECONDS`, `PERF_STEADY_SECONDS`, and `PERF_RAMP_DOWN_SECONDS` (positive integer seconds); pass the same overrides with Compose `-e` flags. Do not mix `--vus` or `--duration` with the measured profile.
+Useful flags:
 
-If SELinux blocks Docker bind mounts, use a local Compose override with a disposable copy of the scripts mounted at `/scripts:ro,Z` and add `:Z` to the results volume. Do not relabel the entire repository.
+- `--smoke-only`: run only the 1-VU smoke iteration and exit before the load levels.
+- `--base-url URL`: override the API base URL (default: `http://localhost:8088`).
 
-| What to record | Where to get it |
-| --- | --- |
-| Response time | `plateau_latency`: average, p50 (`med` in summary JSON), p90, p95, p99, and maximum, in ms. |
-| Throughput | `plateau_requests.count / PERF_STEADY_SECONDS` (45 by default). The rate printed by k6 uses the **entire** run as its denominator; do not use it for the plateau. |
-| Errors | `100 × plateau_errors.value`: any response other than 201 (QR) or 202 (notifications), including transport failures. The measured profile uses a 10 s request timeout. |
-| Resources | CPU, memory and RX/TX for the API and its dependencies, plus the k6 container if the generator shares the host. Save periodic samples, not only the final snapshot. Docker CPU percentages can exceed 100% on multi-core machines. |
-| Module behavior | Before/after deltas for QR outcomes and notification terminal states/retries, peak pending notices, time to drain, and API status/latency trends in Grafana. |
+Before each phase, `run_suite.py` checks `GET /health`, requests a fresh `grupo-07` token via `client_credentials`, runs `scripts/k6/mixed.js` directly with host `k6`, and samples container CPU/memory/network via `docker stats --no-stream`.
 
-The plateau metrics count requests **started** during the stable window and measure them when they complete. Compare module outcomes over the full run, including ramps and notification drain; those counts do not have the same denominator as the plateau. QR uses a unique trip ID for each POST. Use disposable Redis: QR tokens remain stored beyond their validity.
+## Simulated VU Journey
 
-## Record resources and module outcomes
+Each VU iteration simulates one complete trip flow in sequence, skipping dependent steps if an earlier step fails, then sleeps 1 second:
 
-Use the [M8 dashboard](../../observability/m8-dashboard.json). Save UTC boundaries for the first and last k6 request, and a final timestamp after the last metric export. The Collector runs the Docker sampler; set `M8_METRICS_COMPOSE_PROJECT` to the API project's name before starting it. If Docker sampling is unavailable, save timestamped `docker stats` samples.
+1. **Passenger requests QR:** `POST /api/v1/viajes/{viajeId}/qr` (`201`)
+2. **Driver validates QR:** `POST /api/v1/qr/validaciones` (`200`) using the returned `token`
+3. **App requests email notification:** `POST /api/v1/notificaciones` (`202`)
+4. **Passenger checks notification status:** `GET /api/v1/notificaciones/{notificacionId}` (`200`)
 
-Verify baseline samples before starting. Keep other traffic out and wait for at least one confirmed export after the final result. For notifications, check the test recipients have no `PENDIENTE` notices before each load level. If the agreed drain limit is reached, report the outstanding count and isolate or drain it before running the next level.
+## Scenarios and Outputs
 
-| Panel | What the percentage counts |
-| --- | --- |
-| `QR generados correctamente` | `generado` divided by all finalized QR generations. The k6 check is **201 responses divided by all POSTs**, so it also includes requests rejected before generation or lost at the HTTP layer in its denominator. |
-| `Notificaciones aceptadas` | `enviada` divided by all finalized notifications. SMTP acceptance is not confirmed delivery; HTTP 202 only means the notification was registered. |
-| `Notificaciones con reintentos` | `reintentada=si` divided by all finalized notifications. Each notification is counted once, when it first reaches a terminal state. |
+After a passing 1-VU smoke check, the runner executes four progressive scenarios (`10s` ramp-up / `45s` steady plateau / `10s` ramp-down, `10s` request timeout, no pass/fail thresholds so degradation is measured rather than hidden):
 
-## Prepare notification contacts
+| Scenario | Concurrency | What is recorded |
+| --- | --- | --- |
+| A - Base | 50 VUs | Latency percentiles, RPS, error %, module backlog, container stats |
+| B - Intermedio | 100 VUs | Changes relative to baseline |
+| C - Alto | 500 VUs | Degradation, saturation, and error rate |
+| D - Extremo | 1000 VUs | Observed limit, behavior, and bottlenecks |
 
-- `ACCESS_TOKEN`: export a local API bearer token with `OPERADOR` for the load requests. Use the [existing token helper](../obtener-token.ps1) with the local Keycloak configuration.
-- `RECIPIENT_ID`: UUID of a test `CLIENTE` contact with an email address routed to the test sink.
-- `RETRY_RECIPIENT_ID` (optional): UUID of a second test `CLIENTE` contact with `cliente@falla.test`. With the default failure marker enabled, every tenth submission goes to this recipient and exercises automatic retries. Leave it unset for baseline load; load alone does not guarantee retries.
+Artifacts are written under `.k6-results/m8-k6-<id>/`:
 
-If the contacts do not exist, seed them once via the existing event endpoint. The example uses Bash, `curl`, and `uuidgen`. Use a token with `SERVICIO` for this request; if your `ACCESS_TOKEN` has only `OPERADOR`, set `SEED_TOKEN` separately.
+- `report.json`: consolidated metrics (`iterations`, `journey_success_rate`, `requests_per_second`, `successful_requests_per_second`, `http_error_percent`, `latency_ms` `avg`/`p50`/`p90`/`p95`/`p99`/`max`, `notification_backlog`, `module_metrics`, and `resources`).
+- `summary.md`: Markdown summary tables (also printed to stdout).
+- `<phase>.json` and `<phase>.log`: raw k6 summary exports and console logs per phase.
+
+### Module metrics collected per phase
+
+- **QR generation success rate (`qr_generation.success_rate_percent`):** percentage of Step 1 `POST /api/v1/viajes/{viajeId}/qr` requests returning `201` with a valid QR payload (`qr_generation_success` k6 rate).
+- **Notification success rate (`notifications.success_rate_percent`):** `sent / (sent + failed) * 100` queried read-only from `m8-postgres` for that phase's `RECIPIENT_ID`.
+- **Notification retry rate (`notifications.retry_rate_percent`):** `retried / (sent + failed) * 100` (terminal notifications with `Intentos > 1`) queried read-only from `m8-postgres` for that phase's `RECIPIENT_ID`.
+
+## Verify scripts without traffic
 
 ```bash
-export RECIPIENT_ID="$(uuidgen)"
-export RETRY_RECIPIENT_ID="$(uuidgen)"
-
-curl --fail-with-body "${BASE_URL:-http://localhost:8088}/api/v1/eventos" \
-  -H "Authorization: Bearer ${SEED_TOKEN:-$ACCESS_TOKEN}" \
-  -H 'Content-Type: application/json' --data @- <<JSON
-{
-  "eventoId": "$(uuidgen)",
-  "tipo": "VIAJE_ASIGNADO",
-  "origen": "M5",
-  "ocurridoEn": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "viajeId": "$(uuidgen)",
-  "destinatarios": [
-    {"usuarioId": "$RECIPIENT_ID", "rol": "CLIENTE", "email": "load@example.test", "canalesPreferidos": ["EMAIL"]},
-    {"usuarioId": "$RETRY_RECIPIENT_ID", "rol": "CLIENTE", "email": "cliente@falla.test", "canalesPreferidos": ["EMAIL"]}
-  ]
-}
-JSON
+PYTHONPATH=scripts/k6 python3 -m unittest discover -s scripts/k6 -p 'test_*.py' -v
+node --experimental-vm-modules --test scripts/k6/smoke.test.mjs
+k6 inspect -e PERF_VUS=50 scripts/k6/mixed.js
 ```
-
-Wait for the seed notifications and the single-request checks to finish and export before starting the measured window. To run a healthy-only baseline, run `unset RETRY_RECIPIENT_ID` before starting k6.
-
-## Check the scripts without traffic
-
-With the API's Compose environment configured, run `docker compose -f docker-compose.yml -f scripts/k6/compose.yml --profile load-test config --quiet k6` to validate the service definition without starting containers.
-
-With Node.js, run `node --experimental-vm-modules --test scripts/k6/smoke.test.mjs` to check the request and retry-selection logic with stubbed k6 APIs. This does not replace the single-request check against the test stack.
