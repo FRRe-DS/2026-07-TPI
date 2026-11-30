@@ -42,15 +42,16 @@ After a passing 1-VU smoke check, the runner executes four progressive scenarios
 | C - Alto | 500 VUs | Degradation, saturation, and error rate |
 | D - Extremo | 1000 VUs | Observed limit, behavior, and bottlenecks |
 
-Artifacts are written under `.k6-results/m8-k6-<id>/`:
+Artifacts are written under `.k6-results/m8-k6-<id>/` while each phase streams native k6 output to the terminal (with live colors on interactive TTYs and `--quiet` summary output in non-TTY runs):
 
 - `report.json`: consolidated metrics (`iterations`, `journey_success_rate`, `requests_per_second`, `successful_requests_per_second`, `http_error_percent`, `latency_ms` `avg`/`p50`/`p90`/`p95`/`p99`/`max`, `notification_backlog`, `module_metrics`, and `resources`).
 - `summary.md`: Markdown summary tables (also printed to stdout).
-- `<phase>.json` and `<phase>.log`: raw k6 summary exports and console logs per phase.
+- `<phase>.json` and `<phase>.log`: raw k6 summary exports and ANSI-stripped console logs per phase.
 
 ### Module metrics collected per phase
 
-- **QR generation success rate (`qr_generation.success_rate_percent`):** percentage of Step 1 `POST /api/v1/viajes/{viajeId}/qr` requests returning `201` with a valid QR payload (`qr_generation_success` k6 rate).
+- **k6 live custom counters & rates:** `qr_generation_total`, `qr_generation_success`, `notifications_total`, `notifications_success`, `notifications_retried`, `journey_completed`, `plateau_requests`, `plateau_errors`, `plateau_latency`, and `notification_backlog`.
+- **QR generation success rate (`qr_generation.success_rate_percent`):** percentage of Step 1 `POST /api/v1/viajes/{viajeId}/qr` requests returning `201` with a valid QR payload (`qr_generation_success / qr_generation_total`).
 - **Notification success rate (`notifications.success_rate_percent`):** `sent / (sent + failed) * 100` queried read-only from `m8-postgres` for that phase's `RECIPIENT_ID`.
 - **Notification retry rate (`notifications.retry_rate_percent`):** `retried / (sent + failed) * 100` (terminal notifications with `Intentos > 1`) queried read-only from `m8-postgres` for that phase's `RECIPIENT_ID`.
 

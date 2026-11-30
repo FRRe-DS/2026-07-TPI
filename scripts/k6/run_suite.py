@@ -2,18 +2,33 @@
 """Run the M8 mixed k6 load suite against already-running containers."""
 
 import argparse
+import codecs
+import errno
+import io
 import json
 import os
+import re
+import select
 import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
+
+try:
+    import fcntl
+    import pty
+    import termios
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None
+    pty = None
+    termios = None
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -278,6 +293,129 @@ def query_notification_metrics(recipient_id, container=POSTGRES_CONTAINER):
     }
 
 
+_ANSI_RE = re.compile(r'\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))')
+
+
+def strip_ansi(text):
+    return _ANSI_RE.sub('', text).replace('\r\n', '\n')
+
+
+def _stdout_is_tty():
+    try:
+        return bool(sys.stdout.isatty() and sys.stdout.fileno() >= 0)
+    except (AttributeError, io.UnsupportedOperation, OSError, ValueError):
+        return False
+
+
+def _use_color():
+    return _stdout_is_tty() and not os.environ.get('NO_COLOR')
+
+
+def _copy_winsize(src_fd, dst_fd):
+    if fcntl is None or termios is None:
+        return
+    try:
+        winsize = fcntl.ioctl(src_fd, termios.TIOCGWINSZ, b'\x00' * 8)
+        fcntl.ioctl(dst_fd, termios.TIOCSWINSZ, winsize)
+    except OSError:
+        pass
+
+
+def format_phase_banner(scenario_name, vus, steady_seconds, *, color=False):
+    detail = '1 VU' if vus is None else f'{vus} VUs, {steady_seconds}s steady'
+    line = f'=== {scenario_name} ({detail}) ==='
+    if color:
+        return f'\n\x1b[1;36m{line}\x1b[0m'
+    return f'\n{line}'
+
+
+def _split_incomplete_ansi(text):
+    idx = text.rfind('\x1b')
+    if idx != -1 and _ANSI_RE.match(text, idx) is None:
+        return text[:idx], text[idx:]
+    return text, ''
+
+
+def _run_k6_pty(command, env, log_path, *, cwd=ROOT, timeout=300, stdout_buffer=None):
+    if pty is None:
+        raise RuntimeError('PTY support is unavailable on this platform.')
+
+    pty_env = dict(env)
+    if pty_env.get('TERM') in (None, '', 'dumb'):
+        pty_env['TERM'] = 'xterm-256color'
+
+    if stdout_buffer is None:
+        stdout_buffer = getattr(sys.stdout, 'buffer', None)
+    sys.stdout.flush()
+
+    master_fd, slave_fd = pty.openpty()
+    proc = None
+    decoder = codecs.getincrementaldecoder('utf-8')('replace')
+    pending_ansi = ''
+    try:
+        try:
+            if _stdout_is_tty():
+                _copy_winsize(sys.stdout.fileno(), slave_fd)
+            proc = subprocess.Popen(
+                command,
+                cwd=cwd,
+                env=pty_env,
+                stdin=subprocess.DEVNULL,
+                stdout=slave_fd,
+                stderr=slave_fd,
+                close_fds=True,
+            )
+        finally:
+            os.close(slave_fd)
+
+        deadline = time.monotonic() + timeout
+        with log_path.open('w', encoding='utf-8') as log_stream:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    proc.kill()
+                    proc.wait()
+                    raise subprocess.TimeoutExpired(command, timeout)
+                readable, _, _ = select.select([master_fd], [], [], min(0.25, remaining))
+                if not readable:
+                    if proc.poll() is not None:
+                        break
+                    continue
+                try:
+                    chunk = os.read(master_fd, 4096)
+                except OSError as err:
+                    if err.errno == errno.EIO:
+                        break
+                    raise
+                if not chunk:
+                    break
+                if stdout_buffer is not None:
+                    stdout_buffer.write(chunk)
+                    stdout_buffer.flush()
+                decoded = pending_ansi + decoder.decode(chunk, final=False)
+                ready, pending_ansi = _split_incomplete_ansi(decoded)
+                if ready:
+                    log_stream.write(strip_ansi(ready))
+                    log_stream.flush()
+
+            tail = pending_ansi + decoder.decode(b'', final=True)
+            if tail:
+                log_stream.write(strip_ansi(tail))
+                log_stream.flush()
+        return proc.wait()
+    except KeyboardInterrupt:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        raise
+    finally:
+        os.close(master_fd)
+
+
 def run_k6(k6_bin, phase, vus, access_token, base_url, recipient_id, output, base_env):
     env = dict(base_env)
     env.pop('KEYCLOAK_CLIENT_SECRET', None)
@@ -294,9 +432,14 @@ def run_k6(k6_bin, phase, vus, access_token, base_url, recipient_id, output, bas
     ]
     if vus is None:
         command += ['--vus', '1', '--iterations', '1']
-    command.append(str(SCRIPT))
 
-    with (output / f'{phase}.log').open('w', encoding='utf-8') as stream:
+    log_path = output / f'{phase}.log'
+    if _stdout_is_tty() and pty is not None:
+        command.append(str(SCRIPT))
+        return _run_k6_pty(command, env, log_path, cwd=ROOT, timeout=300)
+
+    command += ['--quiet', str(SCRIPT)]
+    with log_path.open('w', encoding='utf-8') as stream:
         result = subprocess.run(
             command,
             cwd=ROOT,
@@ -306,6 +449,9 @@ def run_k6(k6_bin, phase, vus, access_token, base_url, recipient_id, output, bas
             timeout=300,
             check=False,
         )
+    if log_path.is_file():
+        sys.stdout.write(strip_ansi(log_path.read_text(encoding='utf-8', errors='replace')))
+        sys.stdout.flush()
     return result.returncode
 
 
@@ -329,20 +475,30 @@ def measure(output, phase, steady_seconds):
             'max': get('plateau_latency', 'max'),
         }
         latency_ms = latency_keys if any(v is not None for v in latency_keys.values()) else None
-        qr_passes = get('qr_generation_success', 'passes')
-        qr_fails = get('qr_generation_success', 'fails')
-        qr_value = get('qr_generation_success', 'value')
-        qr_total = qr_passes + qr_fails if isinstance(qr_passes, int) and isinstance(qr_fails, int) else None
-        qr_generation = (
-            {
-                'total': qr_total,
-                'succeeded': qr_passes,
-                'failed': qr_fails,
-                'success_rate_percent': round(qr_value * 100, 2) if qr_value is not None else None,
+        qr_total_count = get('qr_generation_total', 'count')
+        qr_success_count = get('qr_generation_success', 'count')
+        if isinstance(qr_total_count, int) and isinstance(qr_success_count, int):
+            qr_generation = {
+                'total': qr_total_count,
+                'succeeded': qr_success_count,
+                'failed': max(0, qr_total_count - qr_success_count),
+                'success_rate_percent': round(qr_success_count / qr_total_count * 100, 2) if qr_total_count > 0 else None,
             }
-            if qr_value is not None or qr_total is not None
-            else None
-        )
+        else:
+            qr_passes = get('qr_generation_success', 'passes')
+            qr_fails = get('qr_generation_success', 'fails')
+            qr_value = get('qr_generation_success', 'value')
+            qr_total = qr_passes + qr_fails if isinstance(qr_passes, int) and isinstance(qr_fails, int) else None
+            qr_generation = (
+                {
+                    'total': qr_total,
+                    'succeeded': qr_passes,
+                    'failed': qr_fails,
+                    'success_rate_percent': round(qr_value * 100, 2) if qr_value is not None else None,
+                }
+                if qr_value is not None or qr_total is not None
+                else None
+            )
         return {
             'iterations': get('iterations', 'count'),
             'journey_success_rate': get('journey_completed', 'value'),
@@ -501,7 +657,10 @@ def main(argv=None):
             phases.extend((label, vus, f'{vus}-vus') for label, vus in SCENARIOS)
 
         for scenario_name, vus, phase in phases:
-            print(f'Running {scenario_name} ({phase})...', flush=True)
+            print(
+                format_phase_banner(scenario_name, vus, settings['steady_seconds'], color=_use_color()),
+                flush=True,
+            )
             access_token = fetch_access_token(
                 settings['token_url'],
                 settings['client_id'],

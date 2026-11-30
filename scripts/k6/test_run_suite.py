@@ -1,6 +1,7 @@
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -110,11 +111,11 @@ class RunnerTests(unittest.TestCase):
                 phase = export_path.stem
                 metrics = {
                     'iterations': {'count': 1 if phase == 'smoke' else 450},
-                    'qr_generation_success': (
-                        {'passes': 1, 'fails': 0, 'value': 1}
-                        if phase == 'smoke'
-                        else {'passes': 441, 'fails': 9, 'value': 0.98}
-                    ),
+                    'qr_generation_total': {'count': 1 if phase == 'smoke' else 450},
+                    'qr_generation_success': {'count': 1 if phase == 'smoke' else 441},
+                    'notifications_total': {'count': 1 if phase == 'smoke' else 441},
+                    'notifications_success': {'count': 1 if phase == 'smoke' else 430},
+                    'notifications_retried': {'count': 0 if phase == 'smoke' else 5},
                     'journey_completed': {'value': smoke_rate if phase == 'smoke' else 0.98},
                     'notification_backlog': {'value': 0 if phase == 'smoke' else 2},
                 }
@@ -153,7 +154,9 @@ class RunnerTests(unittest.TestCase):
             report_path, = root.glob('.k6-results/*/report.json')
             summary_path = report_path.parent / 'summary.md'
             self.assertTrue(summary_path.is_file())
-            for artifact in (out.getvalue(), err.getvalue(), *(p.read_text(encoding='utf-8') for p in report_path.parent.iterdir())):
+            self.last_stdout = out.getvalue()
+            self.last_stderr = err.getvalue()
+            for artifact in (self.last_stdout, self.last_stderr, *(p.read_text(encoding='utf-8') for p in report_path.parent.iterdir())):
                 self.assertNotIn(secret, artifact)
                 self.assertNotIn(bearer, artifact)
 
@@ -183,6 +186,12 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(k6_calls), 5)
         self.assertTrue(all(cmd[0] != 'docker' or cmd[1] != 'compose' for cmd, _ in subprocess_calls))
         self.assertIn('--iterations', k6_calls[0])
+        for cmd in k6_calls:
+            self.assertIn('--quiet', cmd)
+            self.assertLess(cmd.index('--quiet'), len(cmd) - 1)
+        self.assertIn('Smoke (1 VU)', self.last_stdout)
+        self.assertIn('D - Extremo (1000 VUs, 45s steady)', self.last_stdout)
+        self.assertIn('k6 synthetic output', self.last_stdout)
 
         k6_envs = [env for cmd, env in subprocess_calls if cmd[0] == '/usr/bin/k6']
         self.assertEqual([env['PERF_VUS'] for env in k6_envs], ['', '50', '100', '500', '1000'])
@@ -264,6 +273,76 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(report['status'], 'partial')
         self.assertEqual([run['phase'] for run in report['runs']], ['smoke'])
         self.assertIn('Smoke did not complete', report['error'])
+
+    def test_measure_supports_legacy_rate_qr_metric(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            (output / '50-vus.json').write_text(json.dumps({
+                'metrics': {
+                    'iterations': {'count': 100},
+                    'qr_generation_success': {'passes': 95, 'fails': 5, 'value': 0.95},
+                    'journey_completed': {'value': 0.95},
+                    'notification_backlog': {'value': 0},
+                    'plateau_requests': {'count': 400},
+                    'plateau_errors': {'value': 0.05},
+                    'plateau_latency': {'avg': 2.0, 'med': 1.5, 'p(90)': 3.0, 'p(95)': 4.0, 'p(99)': 5.0, 'max': 8.0},
+                },
+            }), encoding='utf-8')
+            measured = run_suite.measure(output, '50-vus', 45)
+            self.assertEqual(measured['module_metrics']['qr_generation'], {
+                'total': 100,
+                'succeeded': 95,
+                'failed': 5,
+                'success_rate_percent': 95.0,
+            })
+
+    def test_run_k6_pty_streams_ansi_to_stdout_and_strips_ansi_for_log(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            tmp = Path(temporary)
+            log_path = tmp / 'phase.log'
+            stdout_buf = io.BytesIO()
+            py_script = (
+                'import sys; '
+                'sys.stdout.write("\\x1b[32m✓ ok\\x1b[0m\\n\\x1b[31m✗ fail\\x1b[0m\\n"); '
+                'sys.stdout.flush()'
+            )
+            code = run_suite._run_k6_pty(
+                [sys.executable, '-c', py_script],
+                {'PATH': '/usr/bin:/bin'},
+                log_path,
+                cwd=tmp,
+                timeout=10,
+                stdout_buffer=stdout_buf,
+            )
+            self.assertEqual(code, 0)
+            raw_stdout = stdout_buf.getvalue().decode('utf-8')
+            self.assertIn('\x1b[32m✓ ok\x1b[0m', raw_stdout)
+            self.assertIn('\x1b[31m✗ fail\x1b[0m', raw_stdout)
+
+            clean_log = log_path.read_text(encoding='utf-8')
+            self.assertNotIn('\x1b', clean_log)
+            self.assertIn('✓ ok\n', clean_log)
+            self.assertIn('✗ fail\n', clean_log)
+
+            code_nonzero = run_suite._run_k6_pty(
+                [sys.executable, '-c', 'import sys; sys.exit(42)'],
+                {'PATH': '/usr/bin:/bin'},
+                tmp / 'fail.log',
+                cwd=tmp,
+                timeout=10,
+                stdout_buffer=io.BytesIO(),
+            )
+            self.assertEqual(code_nonzero, 42)
+
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_suite._run_k6_pty(
+                    [sys.executable, '-c', 'import time; time.sleep(5)'],
+                    {'PATH': '/usr/bin:/bin'},
+                    tmp / 'timeout.log',
+                    cwd=tmp,
+                    timeout=0.2,
+                    stdout_buffer=io.BytesIO(),
+                )
 
 
 if __name__ == '__main__':

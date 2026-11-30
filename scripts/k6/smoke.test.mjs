@@ -148,7 +148,11 @@ test('mixed seeds a recipient, completes the 4-step journey, sleeps 1s, and chec
   );
   assert.match(new URL(requests[1].url).pathname, new RegExp(`^/api/v1/viajes/${uuid}/qr$`));
   assert.deepEqual(samples, [
-    ['qr_generation_success', true],
+    ['qr_generation_total', 1],
+    ['qr_generation_success', 1],
+    ['notifications_total', 1],
+    ['notifications_success', 1],
+    ['notifications_retried', 0],
     ['journey_completed', true],
     ['notification_backlog', 0],
   ]);
@@ -157,11 +161,34 @@ test('mixed seeds a recipient, completes the 4-step journey, sleeps 1s, and chec
   assert.ok(checks.every(Boolean));
 });
 
-test('mixed skips dependent steps when step 1, step 2, or step 3 fails and records qr_generation_success', async () => {
-  for (const [failPath, expectedJourneyCalls, expectedQrSuccess] of [
-    ['/qr', 1, false],
-    ['/validaciones', 2, true],
-    ['/notificaciones', 3, true],
+test('mixed skips dependent steps when any step fails and records counters', async () => {
+  for (const [failMethod, failPath, expectedJourneyCalls, expectedSamples] of [
+    ['POST', '/qr', 1, [
+      ['qr_generation_total', 1],
+      ['qr_generation_success', 0],
+      ['journey_completed', false],
+    ]],
+    ['POST', '/validaciones', 2, [
+      ['qr_generation_total', 1],
+      ['qr_generation_success', 1],
+      ['journey_completed', false],
+    ]],
+    ['POST', '/notificaciones', 3, [
+      ['qr_generation_total', 1],
+      ['qr_generation_success', 1],
+      ['notifications_total', 1],
+      ['notifications_success', 0],
+      ['notifications_retried', 0],
+      ['journey_completed', false],
+    ]],
+    ['GET', `/notificaciones/${fixedId}`, 4, [
+      ['qr_generation_total', 1],
+      ['qr_generation_success', 1],
+      ['notifications_total', 1],
+      ['notifications_success', 1],
+      ['notifications_retried', 0],
+      ['journey_completed', false],
+    ]],
   ]) {
     const base = happyResponder();
     const { requests, samples, pauses } = await runMixed({
@@ -169,7 +196,7 @@ test('mixed skips dependent steps when step 1, step 2, or step 3 fails and recor
       iterations: 1,
       respond: (entry) => {
         const { pathname } = new URL(entry.url);
-        if (pathname.endsWith(failPath) && entry.method === 'POST') {
+        if (pathname.endsWith(failPath) && entry.method === failMethod) {
           return { status: 500, payload: null };
         }
         return base(entry);
@@ -177,12 +204,33 @@ test('mixed skips dependent steps when step 1, step 2, or step 3 fails and recor
     });
     // 1 setup seed + expectedJourneyCalls before short-circuiting.
     assert.equal(requests.length, 1 + expectedJourneyCalls);
-    assert.deepEqual(samples, [
-      ['qr_generation_success', expectedQrSuccess],
-      ['journey_completed', false],
-    ]);
+    assert.deepEqual(samples, expectedSamples);
     assert.deepEqual(pauses, [1]);
   }
+});
+
+test('mixed records notifications_retried when step 4 reports intentos > 1', async () => {
+  const base = happyResponder();
+  const { samples } = await runMixed({
+    env: { ACCESS_TOKEN: 'issued-token' },
+    iterations: 1,
+    respond: (entry) => {
+      const { pathname } = new URL(entry.url);
+      if (entry.method === 'GET' && pathname === `/api/v1/notificaciones/${fixedId}`) {
+        const result = base(entry);
+        return { ...result, payload: { ...result.payload, intentos: 2 } };
+      }
+      return base(entry);
+    },
+  });
+  assert.deepEqual(samples, [
+    ['qr_generation_total', 1],
+    ['qr_generation_success', 1],
+    ['notifications_total', 1],
+    ['notifications_success', 1],
+    ['notifications_retried', 1],
+    ['journey_completed', true],
+  ]);
 });
 
 test('setup reuses RECIPIENT_ID when valid and rejects invalid RECIPIENT_ID', async () => {
@@ -219,6 +267,16 @@ test('handleSummary deletes setup_data without replacing the default summary obj
     summary,
   });
   assert.deepEqual(summary, { metrics: { http_reqs: { values: { count: 1 } } } });
+});
+
+test('smoke options include summaryTrendStats without performance scenarios', async () => {
+  const { options } = await runMixed({
+    env: { ACCESS_TOKEN: 'issued-token' },
+    iterations: 0,
+    respond: () => ({ status: 202 }),
+  });
+  assert.deepEqual(options.summaryTrendStats, ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max']);
+  assert.equal(options.scenarios, undefined);
 });
 
 test('all four load levels configure ramping-vus stages, percentiles, and no thresholds', async () => {

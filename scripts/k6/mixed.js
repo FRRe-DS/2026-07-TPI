@@ -23,7 +23,11 @@ const rampDown = vus === null ? 0 : positiveSeconds('PERF_RAMP_DOWN_SECONDS', 10
 const plateauRequests = new Counter('plateau_requests');
 const plateauErrors = new Rate('plateau_errors');
 const plateauLatency = new Trend('plateau_latency', true);
-const qrGenerationSuccess = new Rate('qr_generation_success');
+const qrGenerationTotal = new Counter('qr_generation_total');
+const qrGenerationSuccess = new Counter('qr_generation_success');
+const notificationsTotal = new Counter('notifications_total');
+const notificationsSuccess = new Counter('notifications_success');
+const notificationsRetried = new Counter('notifications_retried');
 const journeyCompleted = new Rate('journey_completed');
 const notificationBacklog = new Gauge('notification_backlog');
 
@@ -34,6 +38,7 @@ const isUuid = (value) => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]
 export const options = vus === null
   ? {
       discardResponseBodies: true,
+      summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
       thresholds: { journey_completed: ['rate==1'] },
     }
   : {
@@ -159,7 +164,8 @@ export default function ({ token, recipientId }) {
       (body) => body?.viajeId === tripId && isUuid(body.qrId) && typeof body.token === 'string' && body.token.length > 0,
       { body: { clienteId: recipientId, validezSegundos: 30 } },
     );
-    qrGenerationSuccess.add(qr !== null);
+    qrGenerationTotal.add(1);
+    qrGenerationSuccess.add(qr !== null ? 1 : 0);
     if (!qr) return;
 
     // 2. Driver validates that same QR using the returned token.
@@ -193,18 +199,25 @@ export default function ({ token, recipientId }) {
         },
       },
     );
-    if (!notification) return;
+    notificationsTotal.add(1);
+    notificationsSuccess.add(notification !== null ? 1 : 0);
+    if (!notification) {
+      notificationsRetried.add(0);
+      return;
+    }
 
     // 4. Passenger checks the status of that notification.
     const notificationId = notification.notificacionId;
-    completed = step(
+    const statusBody = step(
       'GET',
       `${notificationsPath}/${notificationId}`,
       'GET /api/v1/notificaciones/{notificacionId}',
       200,
       (body) => body?.notificacionId === notificationId && referencesTrip(body, tripId),
       { token },
-    ) !== null;
+    );
+    notificationsRetried.add((statusBody?.intentos ?? 0) > 1 ? 1 : 0);
+    completed = statusBody !== null;
   } finally {
     journeyCompleted.add(completed);
     sleep(1);
