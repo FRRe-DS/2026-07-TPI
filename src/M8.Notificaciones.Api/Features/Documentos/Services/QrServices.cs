@@ -10,6 +10,8 @@ using StackExchange.Redis;
 
 namespace M8.Notificaciones.Api.Features.Documentos.Services;
 
+public sealed class ConflictoConcurrenciaQrException(string mensaje) : Exception(mensaje);
+
 public class QrService : IQrService
 {
     // Claves en Redis:
@@ -97,14 +99,14 @@ public class QrService : IQrService
                         ViajeId: viajeId,
                         Estado: "VIGENTE",
                         Token: token,
-                        ImagenPng: "data:image/png;base64," + Convert.ToBase64String(GenerarPng(token)),
+                        ImagenPng: Convert.ToBase64String(GenerarPng(token)),
                         ExpiraEn: expiraEn);
                     Telemetria.QrFinalizado(true);
                     return respuesta;
                 }
             }
 
-            throw new InvalidOperationException("No se pudo generar el QR por concurrencia, reintentar.");
+            throw new ConflictoConcurrenciaQrException("No se pudo generar el QR por concurrencia, reintentar.");
         }
         catch
         {
@@ -147,7 +149,17 @@ public class QrService : IQrService
         _ = tran.StringSetAsync(tokenKey, Serializar(usado), TtlRegistro);
         _ = tran.KeyDeleteAsync($"qr:viaje:{registro.ViajeId}");
 
-        if (!await tran.ExecuteAsync()) return new(EstadoValidacionQr.YaUsado);
+        if (!await tran.ExecuteAsync())
+        {
+            var actualJson = await db.StringGetAsync(tokenKey);
+            var actual = actualJson.HasValue ? Deserializar(actualJson.ToString()) : null;
+            return actual?.Estado switch
+            {
+                EstadoQr.Reemplazado => new(EstadoValidacionQr.Reemplazado),
+                EstadoQr.Usado => new(EstadoValidacionQr.YaUsado),
+                _ => new(EstadoValidacionQr.YaUsado)
+            };
+        }
 
         return new(EstadoValidacionQr.Exito, new ValidacionQr(registro.QrId, registro.ViajeId, ahora));
     }

@@ -6,8 +6,9 @@ using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 
 namespace M8.Notificaciones.Api.Features.Documentos.Dtos;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public record GenerarQrRequest( // viajeid en el endpoint
-    Guid ClienteId,
+    [property: JsonRequired] Guid ClienteId,
     [Range(30, 3600)] int ValidezSegundos = 600
 );
 
@@ -59,9 +60,10 @@ public sealed record ComprobanteResponse(
 }
 
 //añado el viajeId
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public record ValidacionQrNueva(
-    [Required, StringLength(256, MinimumLength = 1)] string Token,
-    Guid ViajeId
+    [property: JsonRequired] [Required, StringLength(256, MinimumLength = 1)] string Token,
+    [property: JsonRequired] Guid ViajeId
 );
 
 // respuesta 200

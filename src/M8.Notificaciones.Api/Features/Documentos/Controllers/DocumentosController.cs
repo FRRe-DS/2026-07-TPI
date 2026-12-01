@@ -7,6 +7,7 @@ using M8.Notificaciones.Api.Features.Documentos.Entities;
 using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Features.Notificaciones.Dtos;
 using M8.Notificaciones.Api.Infrastructure.Http;
+using M8.Notificaciones.Api.Infrastructure.Idempotencia;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Api.Infrastructure.Seguridad;
 
@@ -19,19 +20,23 @@ public class DocumentosController : ControllerBase
     private readonly IQrService _qrService;
     private readonly M8DbContext _db;
     private readonly IComprobantePdfService _pdfService;
+    private readonly EjecucionIdempotente _idempotencia;
 
     private bool EsOperador => User.IsInRole(Roles.Operador);
+    private bool EsServicio => User.IsInRole(Roles.Servicio);
 
     public DocumentosController(
         ILogger<DocumentosController> logger,
         IQrService qrService,
         M8DbContext db,
-        IComprobantePdfService pdfService)
+        IComprobantePdfService pdfService,
+        EjecucionIdempotente idempotencia)
     {
         _logger = logger;
         _qrService = qrService;
         _db = db;
         _pdfService = pdfService;
+        _idempotencia = idempotencia;
     }
 
     /// <summary>
@@ -40,12 +45,65 @@ public class DocumentosController : ControllerBase
     [Tags("QR")]
     [HttpPost("~/api/v1/viajes/{viajeId}/qr")]
     [Authorize(Roles = Roles.Cliente + "," + Roles.Servicio)]
-    public async Task<ActionResult<QrResponse>> GenerarQr(Guid viajeId, [FromBody] GenerarQrRequest request)
+    [Consumes("application/json")]
+    [ProducesResponseType(typeof(QrResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, ProblemasHttp.ContentType)]
+    public async Task<IActionResult> GenerarQr(
+        Guid viajeId,
+        [FromHeader(Name = EjecucionIdempotente.Encabezado)] string? idempotencyKey,
+        [FromBody] GenerarQrRequest request,
+        CancellationToken ct)
     {
-        _logger.LogInformation("Generando token QR para Viaje {ViajeId}", viajeId);
+        if (viajeId == Guid.Empty)
+        {
+            return ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "viajeId es obligatorio.", HttpContext.Request.Path);
+        }
 
-        var respuesta = await _qrService.GenerarAsync(viajeId, request.ClienteId, request.ValidezSegundos);
-        return StatusCode(StatusCodes.Status201Created, respuesta);
+        if (request.ClienteId == Guid.Empty)
+        {
+            return ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "clienteId es obligatorio.", HttpContext.Request.Path);
+        }
+
+        if (!EsServicio && (!Guid.TryParse(User.Sub(), out var usuario) || usuario != request.ClienteId))
+        {
+            return Forbid();
+        }
+
+        var resultado = await _idempotencia.EjecutarAsync(
+            $"qr.generar:{User.Sub() ?? User.Actor()}",
+            idempotencyKey,
+            new { viajeId, request },
+            HttpContext.Request.Path,
+            async () =>
+            {
+                _logger.LogInformation("Generando token QR para Viaje {ViajeId}", viajeId);
+                try
+                {
+                    var respuesta = await _qrService.GenerarAsync(viajeId, request.ClienteId, request.ValidezSegundos);
+                    return StatusCode(StatusCodes.Status201Created, respuesta);
+                }
+                catch (ConflictoConcurrenciaQrException)
+                {
+                    return ProblemasHttp.Dominio(
+                        StatusCodes.Status409Conflict,
+                        "/errores/conflicto-de-concurrencia",
+                        "Conflicto de concurrencia",
+                        "No se pudo generar el QR por concurrencia. Reintentá en unos instantes.",
+                        HttpContext.Request.Path);
+                }
+            },
+            ct);
+
+        if (resultado is ObjectResult { StatusCode: StatusCodes.Status201Created }
+            or ContentResult { StatusCode: StatusCodes.Status201Created })
+        {
+            Response.Headers.CacheControl = "no-store";
+        }
+
+        return resultado;
     }
 
     /// <summary>
@@ -54,44 +112,59 @@ public class DocumentosController : ControllerBase
     [Tags("QR")]
     [HttpPost("~/api/v1/qr/validaciones")]
     [Authorize(Roles = Roles.Servicio)]
+    [Consumes("application/json")]
     [ProducesResponseType(typeof(ValidacionQr), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
-    public async Task<IActionResult> ValidarQr([FromBody] ValidacionQrNueva request)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, ProblemasHttp.ContentType)]
+    public Task<IActionResult> ValidarQr(
+        [FromHeader(Name = EjecucionIdempotente.Encabezado)] string? idempotencyKey,
+        [FromBody] ValidacionQrNueva request,
+        CancellationToken ct)
     {
         if (request.ViajeId == Guid.Empty)
         {
-            return ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "viajeId es obligatorio.", HttpContext.Request.Path);
+            return Task.FromResult<IActionResult>(
+                ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "viajeId es obligatorio.", HttpContext.Request.Path));
         }
 
-        var resultado = await _qrService.ConsumirAsync(request.Token, request.ViajeId);
+        return _idempotencia.EjecutarAsync(
+            $"qr.validar:{User.Sub() ?? User.Actor()}",
+            idempotencyKey,
+            request,
+            HttpContext.Request.Path,
+            async () =>
+            {
+                var resultado = await _qrService.ConsumirAsync(request.Token, request.ViajeId);
 
-        return resultado.Estado switch
-        {
-            EstadoValidacionQr.Exito => Ok(resultado.Datos),
+                return resultado.Estado switch
+                {
+                    EstadoValidacionQr.Exito => Ok(resultado.Datos),
 
-            EstadoValidacionQr.NoExiste =>
-                ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El token del QR no existe.", HttpContext.Request.Path),
+                    EstadoValidacionQr.NoExiste =>
+                        ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El token del QR no existe.", HttpContext.Request.Path),
 
-            EstadoValidacionQr.YaUsado =>
-                ProblemasHttp.Dominio(StatusCodes.Status409Conflict, "/errores/qr-usado",
-                    "El QR ya fue usado", null, HttpContext.Request.Path),
+                    EstadoValidacionQr.YaUsado =>
+                        ProblemasHttp.Dominio(StatusCodes.Status409Conflict, "/errores/qr-usado",
+                            "El QR ya fue usado", null, HttpContext.Request.Path),
 
-            EstadoValidacionQr.Reemplazado =>
-                ProblemasHttp.Dominio(StatusCodes.Status409Conflict, "/errores/qr-reemplazado",
-                    "El QR fue reemplazado por uno más nuevo", null, HttpContext.Request.Path),
+                    EstadoValidacionQr.Reemplazado =>
+                        ProblemasHttp.Dominio(StatusCodes.Status409Conflict, "/errores/qr-reemplazado",
+                            "El QR fue reemplazado por uno más nuevo", null, HttpContext.Request.Path),
 
-            EstadoValidacionQr.Expirado =>
-                ProblemasHttp.Dominio(StatusCodes.Status422UnprocessableEntity, "/errores/qr-expirado",
-                    "El QR expiró", null, HttpContext.Request.Path),
+                    EstadoValidacionQr.Expirado =>
+                        ProblemasHttp.Dominio(StatusCodes.Status422UnprocessableEntity, "/errores/qr-expirado",
+                            "El QR expiró", null, HttpContext.Request.Path),
 
-            EstadoValidacionQr.ViajeNoCoincide =>
-                ProblemasHttp.Dominio(StatusCodes.Status422UnprocessableEntity, "/errores/qr-viaje-no-coincide",
-                    "El QR no corresponde al viaje indicado", null, HttpContext.Request.Path),
+                    EstadoValidacionQr.ViajeNoCoincide =>
+                        ProblemasHttp.Dominio(StatusCodes.Status422UnprocessableEntity, "/errores/qr-viaje-no-coincide",
+                            "El QR no corresponde al viaje indicado", null, HttpContext.Request.Path),
 
-            _ => throw new InvalidOperationException($"Estado de validación no manejado: {resultado.Estado}")
-        };
+                    _ => throw new InvalidOperationException($"Estado de validación no manejado: {resultado.Estado}")
+                };
+            },
+            ct);
     }
 
     /// <summary>
