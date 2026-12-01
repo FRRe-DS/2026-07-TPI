@@ -281,6 +281,8 @@ public class PrivacidadTests
         Assert.Contains("Comprobantes: no se pudo persistir el resultado", logsOtlp);
         Assert.Contains("m8.qr.validar", trazasOtlp);
         Assert.Contains("m8.comprobante.generar", trazasOtlp);
+        Assert.Contains("m8.qr.validaciones", metricasOtlp);
+        Assert.Contains("m8.comprobantes.finalizados", metricasOtlp);
 
         foreach (var secreto in new[] { tokenSecreto, secretoPdf, secretoPersistencia })
         {
@@ -401,6 +403,9 @@ public class PrivacidadTests
         Assert.Contains("m8.qr.generar", trazasOtlp);
         Assert.Contains("m8.qr.validar", trazasOtlp);
         Assert.Contains("m8.comprobante.generar", trazasOtlp);
+        Assert.Contains("m8.qr.finalizadas", metricasOtlp);
+        Assert.Contains("m8.qr.validaciones", metricasOtlp);
+        Assert.Contains("m8.comprobantes.finalizados", metricasOtlp);
 
         // Ningún token QR, contacto de reenvío ni identificador de ruta/entidad debe exportarse.
         var secretos = new[]
