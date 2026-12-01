@@ -1,13 +1,18 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using M8.Notificaciones.Api.Features.Documentos.Dominio;
 using M8.Notificaciones.Api.Features.Documentos.Dtos;
 using M8.Notificaciones.Api.Features.Documentos.Entities;
 using M8.Notificaciones.Api.Features.Documentos.Services;
+using M8.Notificaciones.Api.Features.Notificaciones;
+using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using M8.Notificaciones.Api.Features.Notificaciones.Dtos;
+using M8.Notificaciones.Api.Features.Notificaciones.Servicios;
 using M8.Notificaciones.Api.Infrastructure.Http;
 using M8.Notificaciones.Api.Infrastructure.Idempotencia;
+using M8.Notificaciones.Api.Infrastructure.Observability;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Api.Infrastructure.Seguridad;
 
@@ -21,6 +26,8 @@ public class DocumentosController : ControllerBase
     private readonly M8DbContext _db;
     private readonly IComprobantePdfService _pdfService;
     private readonly EjecucionIdempotente _idempotencia;
+    private readonly FabricaNotificaciones _fabricaNotificaciones;
+    private readonly TimeProvider _reloj;
 
     private bool EsOperador => User.IsInRole(Roles.Operador);
     private bool EsServicio => User.IsInRole(Roles.Servicio);
@@ -30,13 +37,17 @@ public class DocumentosController : ControllerBase
         IQrService qrService,
         M8DbContext db,
         IComprobantePdfService pdfService,
-        EjecucionIdempotente idempotencia)
+        EjecucionIdempotente idempotencia,
+        IOptions<OpcionesNotificaciones> opcionesNotificaciones,
+        TimeProvider reloj)
     {
         _logger = logger;
         _qrService = qrService;
         _db = db;
         _pdfService = pdfService;
         _idempotencia = idempotencia;
+        _fabricaNotificaciones = new FabricaNotificaciones(opcionesNotificaciones.Value);
+        _reloj = reloj;
     }
 
     /// <summary>
@@ -293,45 +304,76 @@ public class DocumentosController : ControllerBase
     [Tags("Comprobantes")]
     [HttpPost("~/api/v1/comprobantes/{comprobanteId}/reenvios")]
     [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
-    public async Task<IActionResult> ReenviarComprobante(
+    [Consumes("application/json")]
+    [ProducesResponseType(typeof(NotificacionResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, ProblemasHttp.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemasHttp.ContentType)]
+    public Task<IActionResult> ReenviarComprobante(
         Guid comprobanteId,
+        [FromHeader(Name = EjecucionIdempotente.Encabezado)] string? idempotencyKey,
         [FromBody] ReenviarComprobanteRequest request,
         CancellationToken ct)
     {
+        if (comprobanteId == Guid.Empty)
+        {
+            return Task.FromResult<IActionResult>(
+                ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "comprobanteId es obligatorio.", HttpContext.Request.Path));
+        }
+
         if (request.Canal is null)
         {
-            return ProblemasHttp.Generico(
-                StatusCodes.Status400BadRequest,
-                "El campo 'canal' es obligatorio.",
-                HttpContext.Request.Path);
+            return Task.FromResult<IActionResult>(
+                ProblemasHttp.Generico(StatusCodes.Status400BadRequest, "El campo 'canal' es obligatorio.", HttpContext.Request.Path));
         }
 
-        var comprobante = await _db.Comprobantes
-            .AsNoTracking()
-            .SingleOrDefaultAsync(c => c.Id == comprobanteId, ct);
-
-        if (ErrorDeLectura(comprobante) is { } error)
-            return error;
-
-        if (comprobante!.Estado != EstadoComprobante.GENERADO)
+        var instancia = HttpContext.Request.Path;
+        return _idempotencia.EjecutarAsync(
+            $"comprobantes.reenviar:{User.Sub() ?? User.Actor()}",
+            idempotencyKey,
+            new { comprobanteId, request },
+            instancia,
+            async () =>
         {
-            return ProblemasHttp.Dominio(
-                StatusCodes.Status409Conflict,
-                "/errores/comprobante-no-generado",
-                "El comprobante todavía no está generado",
-                "El comprobante debe estar en estado GENERADO antes de reenviarlo.",
-                HttpContext.Request.Path);
-        }
+            var comprobante = await _db.Comprobantes
+                .AsNoTracking()
+                .SingleOrDefaultAsync(c => c.Id == comprobanteId, ct);
 
-        _logger.LogInformation(
-            "Reenvío solicitado para el comprobante {ComprobanteId} por canal {Canal}",
-            comprobanteId,
-            request.Canal);
+            if (ErrorDeLectura(comprobante) is { } error)
+                return error;
 
-        return Accepted(new
-        {
-            Mensaje = $"Reenvío del comprobante {comprobanteId} encolado por {request.Canal}"
-        });
+            if (comprobante!.Estado != EstadoComprobante.GENERADO)
+            {
+                return ProblemasHttp.Dominio(
+                    StatusCodes.Status409Conflict,
+                    "/errores/comprobante-no-generado",
+                    "El comprobante todavía no está generado",
+                    "El comprobante debe estar en estado GENERADO antes de reenviarlo.",
+                    instancia);
+            }
+
+            var contacto = await _db.ContactosDestinatarios
+                .AsNoTracking()
+                .SingleOrDefaultAsync(c => c.UsuarioId == comprobante.ClienteId, ct);
+
+            var notificacion = _fabricaNotificaciones.ReenvioComprobante(
+                comprobante.ClienteId,
+                request.Canal.Value,
+                comprobante.Id,
+                contacto,
+                _reloj.GetUtcNow());
+
+            var fallidaAlCrearse = Telemetria.MarcarPrimeraFinalizacion(notificacion);
+            _db.Notificaciones.Add(notificacion);
+            await _db.SaveChangesAsync(ct);
+            if (fallidaAlCrearse)
+                Telemetria.NotificacionFinalizada(enviada: false, reintentada: false);
+
+            Response.Headers.Location = $"/api/v1/notificaciones/{notificacion.Id}";
+            return StatusCode(StatusCodes.Status202Accepted, NotificacionResponse.De(notificacion));
+        },
+        ct);
     }
 
     private ActionResult? ErrorDeLectura(Comprobante? comprobante)

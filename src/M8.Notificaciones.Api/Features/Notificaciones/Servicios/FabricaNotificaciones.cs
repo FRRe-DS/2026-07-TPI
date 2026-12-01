@@ -51,6 +51,16 @@ public sealed class FabricaNotificaciones
         return Nueva(OrigenNotificacion.MANUAL, destinatarioId, rol, eleccion, asunto, mensaje, refTipo, refId, ahora, null, null);
     }
 
+    /// <summary>Notificación privada con el enlace al PDF de un comprobante.</summary>
+    public Notificacion ReenvioComprobante(Guid destinatarioId, Canal canal, Guid comprobanteId,
+        ContactoDestinatario? registrado, DateTimeOffset ahora)
+    {
+        var eleccion = SelectorCanal.ParaCanal(canal, registrado?.Email, registrado?.Telefono);
+        var mensaje = $"Tu comprobante está disponible en: /api/v1/comprobantes/{comprobanteId}/pdf";
+        return Nueva(OrigenNotificacion.REENVIO, destinatarioId, RolDestinatario.CLIENTE, eleccion,
+            "Reenvío de comprobante", mensaje, null, null, ahora, null, null);
+    }
+
     private Notificacion Nueva(OrigenNotificacion origen, Guid destinatarioId, RolDestinatario rol, SelectorCanal.Eleccion eleccion,
         string asunto, string mensaje, TipoReferencia? refTipo, Guid? refId, DateTimeOffset ahora, Guid? eventoId, TipoEvento? tipo)
     {

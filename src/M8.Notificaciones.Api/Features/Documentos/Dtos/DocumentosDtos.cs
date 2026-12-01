@@ -21,8 +21,9 @@ public record QrResponse(
     DateTime ExpiraEn
 );
 
-public record ReenviarComprobanteRequest(
-    Canal? Canal
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReenviarComprobanteRequest(
+    [property: JsonRequired] Canal? Canal
 );
 
 public sealed record ImporteResponse(
