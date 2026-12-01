@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -73,8 +74,11 @@ public sealed class DocumentosInfraestructuraRealTests
         await using var redis = await ConnectionMultiplexer.ConnectAsync(
             Environment.GetEnvironmentVariable(InfraestructuraRealTests.VarRedis)!);
         var db = redis.GetDatabase();
+        var almacenIdemp = new AlmacenIdempotenciaRedis(redis);
+        var clavesIdemp = new ConcurrentBag<(string Ambito, string Clave)>();
+        var subServicio = Guid.NewGuid().ToString();
         await using var api = new ApiConRedisReal(redis);
-        using var servicio = api.ClienteServicio();
+        using var servicio = ClienteServicioConSub(api, subServicio);
 
         var viajeId = Guid.NewGuid();
         var clienteId = Guid.NewGuid();
@@ -82,8 +86,9 @@ public sealed class DocumentosInfraestructuraRealTests
 
         try
         {
+            var claveGen = RegistrarIdemp(clavesIdemp, $"qr.generar:{subServicio}");
             using var rGenerar = await servicio.SendAsync(
-                Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 120 }, Guid.NewGuid().ToString()));
+                Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 120 }, claveGen));
             Assert.Equal(HttpStatusCode.Created, rGenerar.StatusCode);
 
             var qr = await rGenerar.LeerAsync();
@@ -96,8 +101,9 @@ public sealed class DocumentosInfraestructuraRealTests
             var tareas = Enumerable.Range(0, concurrencia).Select(async _ =>
             {
                 await largada.Task;
+                var claveVal = RegistrarIdemp(clavesIdemp, $"qr.validar:{subServicio}");
                 using var respuesta = await servicio.SendAsync(
-                    Json.Post("/api/v1/qr/validaciones", new { token = tokenGenerado, viajeId }, Guid.NewGuid().ToString()));
+                    Json.Post("/api/v1/qr/validaciones", new { token = tokenGenerado, viajeId }, claveVal));
                 var cuerpo = await respuesta.Content.ReadAsStringAsync();
                 return (respuesta.StatusCode, respuesta.Content.Headers.ContentType?.MediaType, cuerpo);
             }).ToArray();
@@ -136,6 +142,7 @@ public sealed class DocumentosInfraestructuraRealTests
             await db.KeyDeleteAsync($"qr:viaje:{viajeId}");
             if (tokenGenerado is not null)
                 await db.KeyDeleteAsync($"qr:token:{HashToken(tokenGenerado)}");
+            await LimpiarIdempotenciaAsync(almacenIdemp, clavesIdemp);
         }
     }
 
@@ -145,8 +152,11 @@ public sealed class DocumentosInfraestructuraRealTests
         await using var redis = await ConnectionMultiplexer.ConnectAsync(
             Environment.GetEnvironmentVariable(InfraestructuraRealTests.VarRedis)!);
         var db = redis.GetDatabase();
+        var almacenIdemp = new AlmacenIdempotenciaRedis(redis);
+        var clavesIdemp = new ConcurrentBag<(string Ambito, string Clave)>();
+        var subServicio = Guid.NewGuid().ToString();
         await using var api = new ApiConRedisReal(redis);
-        using var servicio = api.ClienteServicio();
+        using var servicio = ClienteServicioConSub(api, subServicio);
 
         var viajeSecuencial = Guid.NewGuid();
         var viajeConcurrente = Guid.NewGuid();
@@ -157,14 +167,16 @@ public sealed class DocumentosInfraestructuraRealTests
         {
             // 1. Reemplazo secuencial: el QR anterior pasa a Reemplazado y el puntero del viaje cambia al nuevo.
             using var r1 = await servicio.SendAsync(
-                Json.Post($"/api/v1/viajes/{viajeSecuencial}/qr", new { clienteId, validezSegundos = 120 }, Guid.NewGuid().ToString()));
+                Json.Post($"/api/v1/viajes/{viajeSecuencial}/qr", new { clienteId, validezSegundos = 120 },
+                    RegistrarIdemp(clavesIdemp, $"qr.generar:{subServicio}")));
             Assert.Equal(HttpStatusCode.Created, r1.StatusCode);
             var token1 = (await r1.LeerAsync()).GetProperty("token").GetString()!;
             tokensCreados.Add(token1);
             Assert.Equal(HashToken(token1), (await db.StringGetAsync($"qr:viaje:{viajeSecuencial}")).ToString());
 
             using var r2 = await servicio.SendAsync(
-                Json.Post($"/api/v1/viajes/{viajeSecuencial}/qr", new { clienteId, validezSegundos = 120 }, Guid.NewGuid().ToString()));
+                Json.Post($"/api/v1/viajes/{viajeSecuencial}/qr", new { clienteId, validezSegundos = 120 },
+                    RegistrarIdemp(clavesIdemp, $"qr.generar:{subServicio}")));
             Assert.Equal(HttpStatusCode.Created, r2.StatusCode);
             var json2 = await r2.LeerAsync();
             var qrId2 = json2.GetProperty("qrId").GetGuid();
@@ -173,12 +185,14 @@ public sealed class DocumentosInfraestructuraRealTests
             Assert.Equal(HashToken(token2), (await db.StringGetAsync($"qr:viaje:{viajeSecuencial}")).ToString());
 
             using var v1 = await servicio.SendAsync(
-                Json.Post("/api/v1/qr/validaciones", new { token = token1, viajeId = viajeSecuencial }, Guid.NewGuid().ToString()));
+                Json.Post("/api/v1/qr/validaciones", new { token = token1, viajeId = viajeSecuencial },
+                    RegistrarIdemp(clavesIdemp, $"qr.validar:{subServicio}")));
             Assert.Equal(HttpStatusCode.Conflict, v1.StatusCode);
             Assert.Equal("/errores/qr-reemplazado", (await v1.LeerAsync()).GetProperty("type").GetString());
 
             using var v2 = await servicio.SendAsync(
-                Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId = viajeSecuencial }, Guid.NewGuid().ToString()));
+                Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId = viajeSecuencial },
+                    RegistrarIdemp(clavesIdemp, $"qr.validar:{subServicio}")));
             Assert.Equal(HttpStatusCode.OK, v2.StatusCode);
             Assert.Equal(qrId2, (await v2.LeerAsync()).GetProperty("qrId").GetGuid());
 
@@ -189,7 +203,8 @@ public sealed class DocumentosInfraestructuraRealTests
             {
                 await largada.Task;
                 using var resp = await servicio.SendAsync(
-                    Json.Post($"/api/v1/viajes/{viajeConcurrente}/qr", new { clienteId, validezSegundos = 120 }, Guid.NewGuid().ToString()));
+                    Json.Post($"/api/v1/viajes/{viajeConcurrente}/qr", new { clienteId, validezSegundos = 120 },
+                        RegistrarIdemp(clavesIdemp, $"qr.generar:{subServicio}")));
                 var cuerpo = await resp.Content.ReadAsStringAsync();
                 return (resp.StatusCode, cuerpo);
             }).ToArray();
@@ -217,15 +232,21 @@ public sealed class DocumentosInfraestructuraRealTests
 
             Assert.NotEmpty(tokensConcurrentes);
 
+            var hashVigenteAntesDeValidar = await db.StringGetAsync($"qr:viaje:{viajeConcurrente}");
+            Assert.True(hashVigenteAntesDeValidar.HasValue);
+
+            string? tokenGanador = null;
             var validos = 0;
             var reemplazados = 0;
             foreach (var tok in tokensConcurrentes)
             {
                 using var respVal = await servicio.SendAsync(
-                    Json.Post("/api/v1/qr/validaciones", new { token = tok, viajeId = viajeConcurrente }, Guid.NewGuid().ToString()));
+                    Json.Post("/api/v1/qr/validaciones", new { token = tok, viajeId = viajeConcurrente },
+                        RegistrarIdemp(clavesIdemp, $"qr.validar:{subServicio}")));
                 if (respVal.StatusCode == HttpStatusCode.OK)
                 {
                     validos++;
+                    tokenGanador = tok;
                 }
                 else
                 {
@@ -237,6 +258,8 @@ public sealed class DocumentosInfraestructuraRealTests
 
             Assert.Equal(1, validos);
             Assert.Equal(tokensConcurrentes.Count - 1, reemplazados);
+            Assert.Equal(HashToken(tokenGanador!), hashVigenteAntesDeValidar.ToString());
+            Assert.False(await db.KeyExistsAsync($"qr:viaje:{viajeConcurrente}"));
         }
         finally
         {
@@ -244,6 +267,7 @@ public sealed class DocumentosInfraestructuraRealTests
             await db.KeyDeleteAsync($"qr:viaje:{viajeConcurrente}");
             foreach (var tok in tokensCreados)
                 await db.KeyDeleteAsync($"qr:token:{HashToken(tok)}");
+            await LimpiarIdempotenciaAsync(almacenIdemp, clavesIdemp);
         }
     }
 
@@ -253,8 +277,11 @@ public sealed class DocumentosInfraestructuraRealTests
         await using var redis = await ConnectionMultiplexer.ConnectAsync(
             Environment.GetEnvironmentVariable(InfraestructuraRealTests.VarRedis)!);
         var db = redis.GetDatabase();
+        var almacenIdemp = new AlmacenIdempotenciaRedis(redis);
+        var clavesIdemp = new ConcurrentBag<(string Ambito, string Clave)>();
+        var subServicio = Guid.NewGuid().ToString();
         await using var api = new ApiConRedisReal(redis);
-        using var servicio = api.ClienteServicio();
+        using var servicio = ClienteServicioConSub(api, subServicio);
 
         var viajeId = Guid.NewGuid();
         var clienteId = Guid.NewGuid();
@@ -264,12 +291,13 @@ public sealed class DocumentosInfraestructuraRealTests
         {
             // Validez mínima permitida por el contrato OpenAPI (30 segundos).
             using var rGenerar = await servicio.SendAsync(
-                Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 30 }, Guid.NewGuid().ToString()));
+                Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 30 },
+                    RegistrarIdemp(clavesIdemp, $"qr.generar:{subServicio}")));
             Assert.Equal(HttpStatusCode.Created, rGenerar.StatusCode);
 
             var qr = await rGenerar.LeerAsync();
             tokenGenerado = qr.GetProperty("token").GetString()!;
-            var expiraEn = qr.GetProperty("expiraEn").GetDateTime();
+            var expiraEn = qr.GetProperty("expiraEn").GetDateTimeOffset();
             var hash = HashToken(tokenGenerado);
 
             // Verificar TTL reales en Redis y que el token en claro nunca se usa como clave.
@@ -288,16 +316,17 @@ public sealed class DocumentosInfraestructuraRealTests
             // Esperar a que Redis expire realmente la clave qr:viaje:{viajeId} por su TTL nativo.
             var expiroEnRedis = await EsperarAsync(
                 async () => !await db.KeyExistsAsync($"qr:viaje:{viajeId}"),
-                TimeSpan.FromSeconds(36));
+                TimeSpan.FromSeconds(45));
             Assert.True(expiroEnRedis, "La clave qr:viaje no venció por TTL en Redis dentro del margen esperado.");
 
             // Garantizar también que el reloj UTC superó ExpiraEn (puede diferir en milisegundos).
-            var restante = expiraEn - DateTime.UtcNow;
+            var restante = expiraEn - DateTimeOffset.UtcNow;
             if (restante > TimeSpan.Zero)
                 await Task.Delay(restante + TimeSpan.FromMilliseconds(150));
 
             using var rValidar = await servicio.SendAsync(
-                Json.Post("/api/v1/qr/validaciones", new { token = tokenGenerado, viajeId }, Guid.NewGuid().ToString()));
+                Json.Post("/api/v1/qr/validaciones", new { token = tokenGenerado, viajeId },
+                    RegistrarIdemp(clavesIdemp, $"qr.validar:{subServicio}")));
             Assert.Equal(HttpStatusCode.UnprocessableEntity, rValidar.StatusCode);
             Assert.Equal("application/problem+json", rValidar.Content.Headers.ContentType?.MediaType);
             Assert.Equal("/errores/qr-expirado", (await rValidar.LeerAsync()).GetProperty("type").GetString());
@@ -307,6 +336,7 @@ public sealed class DocumentosInfraestructuraRealTests
             await db.KeyDeleteAsync($"qr:viaje:{viajeId}");
             if (tokenGenerado is not null)
                 await db.KeyDeleteAsync($"qr:token:{HashToken(tokenGenerado)}");
+            await LimpiarIdempotenciaAsync(almacenIdemp, clavesIdemp);
         }
     }
 
@@ -480,18 +510,21 @@ public sealed class DocumentosInfraestructuraRealTests
         await using var conexion = await fabrica.CreateConnectionAsync();
         await using var canal = await conexion.CreateChannelAsync();
 
-        OpcionesRabbitMq? opcionesRabbit = null;
+        var exchange = $"test.docs.eventos.{sufijo}";
+        var cola = $"test.docs.m8.{sufijo}";
+        var exchangeErrores = $"test.docs.m8.{sufijo}.dlx";
+        var colaErrores = $"test.docs.m8.{sufijo}.dlq";
 
         try
         {
             await using var api = new ApiConRabbitYDocumentos(amqp, sufijo, cadenaPostgres);
-            var httpAnon = api.CreateClient(); // Arranca el host, migraciones y BackgroundServices.
+            using var httpAnon = api.CreateClient(); // Arranca el host, migraciones y BackgroundServices.
             var consumidor = api.Services.GetRequiredService<ConsumidorEventosRabbitMq>();
             Assert.True(
                 await EsperarAsync(() => Task.FromResult(consumidor.Conectado), TimeSpan.FromSeconds(20)),
                 "El consumidor de RabbitMQ no se conectó a tiempo.");
 
-            opcionesRabbit = api.Services.GetRequiredService<IOptions<OpcionesRabbitMq>>().Value;
+            var opcionesRabbit = api.Services.GetRequiredService<IOptions<OpcionesRabbitMq>>().Value;
 
             var clienteId = Guid.NewGuid();
             var evento = Eventos.Pago(Eventos.Cliente(id: clienteId));
@@ -517,6 +550,8 @@ public sealed class DocumentosInfraestructuraRealTests
             var comprobante = await api.EnScopeAsync(async sp =>
             {
                 var db = sp.GetRequiredService<M8DbContext>();
+                if (usaPostgresReal)
+                    Assert.True(db.Database.IsNpgsql());
                 var lista = await db.Comprobantes.Where(c => c.EventoId == evento.EventoId).ToListAsync();
                 var unico = Assert.Single(lista);
                 var recibido = await db.EventosRecibidos.SingleAsync(e => e.EventoId == evento.EventoId);
@@ -546,13 +581,10 @@ public sealed class DocumentosInfraestructuraRealTests
         }
         finally
         {
-            if (opcionesRabbit is not null)
-            {
-                await canal.QueueDeleteAsync(opcionesRabbit.Cola);
-                await canal.QueueDeleteAsync(opcionesRabbit.ColaErrores);
-                await canal.ExchangeDeleteAsync(opcionesRabbit.Exchange);
-                await canal.ExchangeDeleteAsync(opcionesRabbit.ExchangeErrores);
-            }
+            await canal.QueueDeleteAsync(cola, ifUnused: false, ifEmpty: false);
+            await canal.QueueDeleteAsync(colaErrores, ifUnused: false, ifEmpty: false);
+            await canal.ExchangeDeleteAsync(exchange, ifUnused: false);
+            await canal.ExchangeDeleteAsync(exchangeErrores, ifUnused: false);
 
             if (cadenaPostgres is not null)
             {
@@ -564,6 +596,29 @@ public sealed class DocumentosInfraestructuraRealTests
     }
 
     // --------------------------------------- Apoyo ---------------------------------------
+
+    private static HttpClient ClienteServicioConSub(ApiDePrueba api, string sub)
+    {
+        var cliente = api.CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", ApiDePrueba.Token(["viajes-be"], sub: sub));
+        return cliente;
+    }
+
+    private static string RegistrarIdemp(ConcurrentBag<(string Ambito, string Clave)> registro, string ambito)
+    {
+        var clave = Guid.NewGuid().ToString();
+        registro.Add((ambito, clave));
+        return clave;
+    }
+
+    private static async Task LimpiarIdempotenciaAsync(
+        AlmacenIdempotenciaRedis almacen,
+        IEnumerable<(string Ambito, string Clave)> claves)
+    {
+        foreach (var (ambito, clave) in claves)
+            await almacen.LiberarAsync(ambito, clave, default);
+    }
 
     private static string BaseTemporal() => new NpgsqlConnectionStringBuilder(
         Environment.GetEnvironmentVariable(InfraestructuraRealTests.VarPostgres))
