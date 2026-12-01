@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Features.Notificaciones.Envio;
 using M8.Notificaciones.Api.Infrastructure.Idempotencia;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
@@ -55,6 +56,7 @@ public class ApiDePrueba : WebApplicationFactory<Program>
         builder.UseSetting("RabbitMQ:Habilitado", "false");
         builder.UseSetting("Notificaciones:Envio:Habilitado", "false");
         builder.UseSetting("Notificaciones:Envio:TamanoLote", "1000");
+        builder.UseSetting("Documentos:Generacion:Habilitado", "false");
         builder.UseSetting("Auth:Emisor", Emisor);
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         foreach (var (clave, valor) in _configuracion)
@@ -136,6 +138,10 @@ public class ApiDePrueba : WebApplicationFactory<Program>
     /// <summary>Ejecuta una pasada del despachador (lo que en producción hace el BackgroundService).</summary>
     public Task<int> DespacharAsync(DateTimeOffset? ahora = null) =>
         EnScopeAsync(sp => sp.GetRequiredService<ServicioEnvio>().ProcesarPendientesAsync(ahora ?? DateTimeOffset.UtcNow, CancellationToken.None));
+
+    /// <summary>Ejecuta una pasada del procesador de comprobantes (lo que en producción hace el BackgroundService).</summary>
+    public Task<int> ProcesarComprobantesAsync(DateTimeOffset? ahora = null) =>
+        EnScopeAsync(sp => sp.GetRequiredService<ServicioComprobantes>().ProcesarPendientesAsync(ahora ?? DateTimeOffset.UtcNow, CancellationToken.None));
 }
 
 /// <summary>Idempotency-Key en memoria, con la misma semántica que la de Redis.</summary>

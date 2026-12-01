@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using StackExchange.Redis;
+using M8.Notificaciones.Api.Features.Documentos;
 using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Features.Notificaciones;
 using M8.Notificaciones.Api.Features.Viajes;
@@ -71,10 +72,12 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 // Servicio del QR (Célula 2).
 builder.Services.AddSingleton<IQrService, QrService>();
 
-//Registrar el servicio del pdf
+// Documentos / Comprobantes PDF: generación asíncrona en segundo plano.
+builder.Services.Configure<OpcionesDocumentos>(builder.Configuration.GetSection(OpcionesDocumentos.Seccion));
 builder.Services.AddScoped<IComprobantePdfService, ComprobantePdfService>();
-
 builder.Services.AddScoped<IComprobanteService, ComprobanteService>();
+builder.Services.AddScoped<ServicioComprobantes>();
+builder.Services.AddHostedService<ProcesadorComprobantes>();
 
 // Viajes: CQRS + Event Sourcing (event store, handler, consultas y proyector en segundo plano).
 builder.Services.AddViajesCqrsEs(builder.Configuration);
