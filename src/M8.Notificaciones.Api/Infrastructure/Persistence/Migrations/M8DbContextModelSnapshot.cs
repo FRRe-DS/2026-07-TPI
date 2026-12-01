@@ -31,48 +31,61 @@ namespace M8.Notificaciones.Api.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("CreadoEn")
+                    b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("EmitidoEn")
+                    b.Property<DateTimeOffset?>("EmitidoEn")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("EnviadoPorEmail")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("Estado")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("text")
-                        .HasDefaultValue("PENDIENTE");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
 
-                    b.Property<decimal>("MontoTotal")
+                    b.Property<decimal?>("MontoTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Motivo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<Guid?>("PagoId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("UrlPdf")
-                        .HasColumnType("text");
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("ViajeId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("CreadoEn");
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("EventoId")
+                        .IsUnique();
+
                     b.HasIndex("ViajeId");
 
-                    b.ToTable("Comprobantes");
+                    b.ToTable("Comprobantes", (string)null);
                 });
 
             modelBuilder.Entity("M8.Notificaciones.Api.Features.Eventos.Entities.EventoRecibido", b =>

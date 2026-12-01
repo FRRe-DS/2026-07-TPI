@@ -5,101 +5,99 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace M8.Notificaciones.Api.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Documentos (TP3) - Tabla Comprobantes alineada al contrato de M8.
+    ///
+    /// Igual que NotificacionesTp2, se elimina y recrea la tabla de TP1 en lugar de
+    /// intentar convertir columnas de texto a uuid con USING ::uuid (lo que fallaría si
+    /// hubiera datos de prueba de TP1 que no son UUID). Down restaura el esquema de TP1.
+    /// </summary>
     public partial class AjustarComprobante : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.RenameColumn(
-                name: "RutaArchivoPdf",
+            migrationBuilder.DropTable(
+                name: "Comprobantes");
+
+            migrationBuilder.CreateTable(
+                name: "Comprobantes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    EventoId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ViajeId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PagoId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ClienteId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Motivo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    Estado = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    MontoTotal = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    Moneda = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
+                    CreadoEn = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    EmitidoEn = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    UrlPdf = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Comprobantes", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_ClienteId",
                 table: "Comprobantes",
-                newName: "UrlPdf");
+                column: "ClienteId");
 
-            migrationBuilder.RenameColumn(
-                name: "FechaEmision",
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_CreadoEn",
                 table: "Comprobantes",
-                newName: "CreadoEn");
+                column: "CreadoEn");
 
-            migrationBuilder.Sql("""
-                ALTER TABLE "Comprobantes"
-                ALTER COLUMN "ViajeId" TYPE uuid
-                USING "ViajeId"::uuid;
-                """);
-
-            migrationBuilder.Sql("""
-                ALTER TABLE "Comprobantes"
-                ALTER COLUMN "ClienteId" TYPE uuid
-                USING "ClienteId"::uuid;
-                """);
-
-            migrationBuilder.AddColumn<DateTime>(
-                name: "EmitidoEn",
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_Estado",
                 table: "Comprobantes",
-                type: "timestamp with time zone",
-                nullable: true);
+                column: "Estado");
 
-            migrationBuilder.AddColumn<string>(
-                name: "Estado",
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_EventoId",
                 table: "Comprobantes",
-                type: "text",
-                nullable: false,
-                defaultValue: "PENDIENTE");
+                column: "EventoId",
+                unique: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "Motivo",
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_ViajeId",
                 table: "Comprobantes",
-                type: "text",
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AddColumn<Guid>(
-                name: "PagoId",
-                table: "Comprobantes",
-                type: "uuid",
-                nullable: true);
+                column: "ViajeId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "EmitidoEn",
-                table: "Comprobantes");
+            migrationBuilder.DropTable(
+                name: "Comprobantes");
 
-            migrationBuilder.DropColumn(
-                name: "Estado",
-                table: "Comprobantes");
+            migrationBuilder.CreateTable(
+                name: "Comprobantes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ViajeId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ClienteId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    MontoTotal = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    Moneda = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    FechaEmision = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    RutaArchivoPdf = table.Column<string>(type: "text", nullable: true),
+                    EnviadoPorEmail = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Comprobantes", x => x.Id);
+                });
 
-            migrationBuilder.DropColumn(
-                name: "Motivo",
-                table: "Comprobantes");
-
-            migrationBuilder.DropColumn(
-                name: "PagoId",
-                table: "Comprobantes");
-
-            migrationBuilder.RenameColumn(
-                name: "UrlPdf",
+            migrationBuilder.CreateIndex(
+                name: "IX_Comprobantes_ViajeId",
                 table: "Comprobantes",
-                newName: "RutaArchivoPdf");
-
-            migrationBuilder.RenameColumn(
-                name: "CreadoEn",
-                table: "Comprobantes",
-                newName: "FechaEmision");
-
-            migrationBuilder.Sql("""
-                ALTER TABLE "Comprobantes"
-                ALTER COLUMN "ViajeId" TYPE character varying(100)
-                USING "ViajeId"::character varying(100);
-                """);
-
-            migrationBuilder.Sql("""
-                ALTER TABLE "Comprobantes"
-                ALTER COLUMN "ClienteId" TYPE character varying(100)
-                USING "ClienteId"::character varying(100);
-                """);
+                column: "ViajeId");
         }
     }
 }

@@ -1,24 +1,26 @@
-using Microsoft.AspNetCore.Mvc;
-using M8.Notificaciones.Api.Features.Documentos.Dtos;
-using M8.Notificaciones.Api.Features.Documentos.Services;
-using Microsoft.EntityFrameworkCore;
-using M8.Notificaciones.Api.Infrastructure.Persistence;
-using M8.Notificaciones.Api.Infrastructure.Http;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using M8.Notificaciones.Api.Features.Documentos.Dominio;
+using M8.Notificaciones.Api.Features.Documentos.Dtos;
+using M8.Notificaciones.Api.Features.Documentos.Entities;
+using M8.Notificaciones.Api.Features.Documentos.Services;
+using M8.Notificaciones.Api.Features.Notificaciones.Dtos;
+using M8.Notificaciones.Api.Infrastructure.Http;
+using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Api.Infrastructure.Seguridad;
-using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 
 namespace M8.Notificaciones.Api.Features.Documentos.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-[Tags("Documentos y QR (Célula 2)")]
 public class DocumentosController : ControllerBase
 {
     private readonly ILogger<DocumentosController> _logger;
     private readonly IQrService _qrService;
     private readonly M8DbContext _db;
     private readonly IComprobantePdfService _pdfService;
+
+    private bool EsOperador => User.IsInRole(Roles.Operador);
 
     public DocumentosController(
         ILogger<DocumentosController> logger,
@@ -35,6 +37,7 @@ public class DocumentosController : ControllerBase
     /// <summary>
     /// Genera un código QR temporal y de un solo uso para verificar el inicio del viaje (RF-8.3)
     /// </summary>
+    [Tags("QR")]
     [HttpPost("~/api/v1/viajes/{viajeId}/qr")]
     [Authorize(Roles = Roles.Cliente + "," + Roles.Servicio)]
     public async Task<ActionResult<QrResponse>> GenerarQr(Guid viajeId, [FromBody] GenerarQrRequest request)
@@ -43,12 +46,12 @@ public class DocumentosController : ControllerBase
 
         var respuesta = await _qrService.GenerarAsync(viajeId, request.ClienteId, request.ValidezSegundos);
         return StatusCode(StatusCodes.Status201Created, respuesta);
-
     }
 
     /// <summary>
     /// Valida y consume un QR de inicio de viaje, una sola vez (RF-8.3)
     /// </summary>
+    [Tags("QR")]
     [HttpPost("~/api/v1/qr/validaciones")]
     [Authorize(Roles = Roles.Servicio)]
     [ProducesResponseType(typeof(ValidacionQr), StatusCodes.Status200OK)]
@@ -92,48 +95,17 @@ public class DocumentosController : ControllerBase
     }
 
     /// <summary>
-    /// Descarga el comprobante PDF de un viaje finalizado (RF-8.4)
+    /// Lista comprobantes. Un CLIENTE ve solo los suyos; un OPERADOR ve todos y puede filtrar por clienteId (RF-8.4).
     /// </summary>
-    [HttpGet("~/api/v1/comprobantes/{comprobanteId:guid}/pdf")]
-    [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> DescargarComprobantePdf(Guid comprobanteId)
-    {
-        _logger.LogInformation(
-            "Solicitada descarga del comprobante {ComprobanteId}",
-            comprobanteId);
-
-        var comprobante = await _db.Comprobantes
-            .SingleOrDefaultAsync(c => c.Id == comprobanteId);
-
-        if (comprobante is null)
-        {
-            return ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El comprobante no existe.", HttpContext.Request.Path);
-        }
-
-        if (comprobante.Estado != "GENERADO")
-        {
-            return ProblemasHttp.Dominio(
-                StatusCodes.Status409Conflict,
-                "/errores/comprobante-no-generado",
-                "El comprobante todavía no está generado",
-                "El comprobante debe estar en estado GENERADO antes de descargarlo.",
-                HttpContext.Request.Path);
-        }
-
-        var pdfBytes = _pdfService.Generar(comprobante);
-
-        return File(
-            pdfBytes,
-            "application/pdf",
-            $"comprobante-{comprobante.Id}.pdf");
-    }
-
+    [Tags("Comprobantes")]
     [HttpGet("~/api/v1/comprobantes")]
     [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
-    public async Task<ActionResult<PaginaComprobantesResponse>> ListarComprobantes(
+    [ProducesResponseType(typeof(Pagina<ComprobanteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<Pagina<ComprobanteResponse>>> ListarComprobantes(
         [FromQuery] Guid? viajeId,
         [FromQuery] Guid? clienteId,
+        CancellationToken ct,
         [FromQuery] int page = 0,
         [FromQuery] int size = 20)
     {
@@ -145,7 +117,17 @@ public class DocumentosController : ControllerBase
                 HttpContext.Request.Path);
         }
 
-        var consulta = _db.Comprobantes.AsQueryable();
+        if (!EsOperador)
+        {
+            if (clienteId.HasValue || !Guid.TryParse(User.Sub(), out var propio))
+            {
+                return Forbid();
+            }
+
+            clienteId = propio;
+        }
+
+        var consulta = _db.Comprobantes.AsNoTracking().AsQueryable();
 
         if (viajeId.HasValue)
             consulta = consulta.Where(c => c.ViajeId == viajeId.Value);
@@ -153,72 +135,95 @@ public class DocumentosController : ControllerBase
         if (clienteId.HasValue)
             consulta = consulta.Where(c => c.ClienteId == clienteId.Value);
 
-        var totalElementos = await consulta.CountAsync();
+        var totalElementos = await consulta.CountAsync(ct);
 
         var comprobantes = await consulta
             .OrderByDescending(c => c.CreadoEn)
+            .ThenBy(c => c.Id)
             .Skip(page * size)
             .Take(size)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        var items = comprobantes.Select(c => new ComprobanteResponse(
-            c.Id,
-            c.ViajeId,
-            c.ClienteId,
-            c.PagoId,
-            c.Motivo,
-            c.Estado,
-            new ImporteResponse(c.MontoTotal, c.Moneda),
-            c.EmitidoEn,
-            c.UrlPdf,
-            c.CreadoEn)).ToList();
+        var items = comprobantes.Select(ComprobanteResponse.De).ToList();
 
-        var totalPaginas = totalElementos == 0
-            ? 0
-            : (int)Math.Ceiling(totalElementos / (double)size);
-
-        return Ok(new PaginaComprobantesResponse(
-            items,
-            page,
-            size,
-            totalElementos,
-            totalPaginas));
-    }
-
-    [HttpGet("~/api/v1/comprobantes/{comprobanteId:guid}")]
-    [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
-    [ProducesResponseType(typeof(ComprobanteResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<ActionResult<ComprobanteResponse>> ObtenerComprobante(
-        Guid comprobanteId)
-    {
-        var c = await _db.Comprobantes
-            .SingleOrDefaultAsync(x => x.Id == comprobanteId);
-
-        if (c is null)
-            return ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El comprobante no existe.", HttpContext.Request.Path);
-
-        return Ok(new ComprobanteResponse(
-            c.Id,
-            c.ViajeId,
-            c.ClienteId,
-            c.PagoId,
-            c.Motivo,
-            c.Estado,
-            new ImporteResponse(c.MontoTotal, c.Moneda),
-            c.EmitidoEn,
-            c.UrlPdf,
-            c.CreadoEn));
+        return Ok(Pagina<ComprobanteResponse>.Crear(items, page, size, totalElementos));
     }
 
     /// <summary>
-    /// Reenvía el comprobante por correo electrónico (RF-8.5)
+    /// Consulta el detalle de un comprobante (RF-8.4).
     /// </summary>
-    [HttpPost("~/api/v1/comprobantes/{comprobanteId:guid}/reenvios")]
+    [Tags("Comprobantes")]
+    [HttpGet("~/api/v1/comprobantes/{comprobanteId}")]
+    [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
+    [ProducesResponseType(typeof(ComprobanteResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<ComprobanteResponse>> ObtenerComprobante(
+        Guid comprobanteId,
+        CancellationToken ct)
+    {
+        var comprobante = await _db.Comprobantes
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == comprobanteId, ct);
+
+        if (ErrorDeLectura(comprobante) is { } error)
+            return error;
+
+        return Ok(ComprobanteResponse.De(comprobante!));
+    }
+
+    /// <summary>
+    /// Descarga el comprobante PDF de un viaje finalizado o pagado (RF-8.4).
+    /// </summary>
+    [Tags("Comprobantes")]
+    [HttpGet("~/api/v1/comprobantes/{comprobanteId}/pdf")]
+    [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> DescargarComprobantePdf(Guid comprobanteId, CancellationToken ct)
+    {
+        _logger.LogInformation(
+            "Solicitada descarga del comprobante {ComprobanteId}",
+            comprobanteId);
+
+        var comprobante = await _db.Comprobantes
+            .AsNoTracking()
+            .SingleOrDefaultAsync(c => c.Id == comprobanteId, ct);
+
+        if (ErrorDeLectura(comprobante) is { } error)
+            return error;
+
+        if (comprobante!.Estado != EstadoComprobante.GENERADO)
+        {
+            return ProblemasHttp.Dominio(
+                StatusCodes.Status409Conflict,
+                "/errores/comprobante-no-generado",
+                "El comprobante todavía no está generado",
+                "El comprobante debe estar en estado GENERADO antes de descargarlo.",
+                HttpContext.Request.Path);
+        }
+
+        var pdfBytes = _pdfService.Generar(comprobante);
+        Response.Headers.CacheControl = "no-store";
+
+        return File(
+            pdfBytes,
+            "application/pdf",
+            $"comprobante-{comprobante.Id}.pdf");
+    }
+
+    /// <summary>
+    /// Reenvía el comprobante por el canal indicado (RF-8.5).
+    /// </summary>
+    [Tags("Comprobantes")]
+    [HttpPost("~/api/v1/comprobantes/{comprobanteId}/reenvios")]
     [Authorize(Roles = Roles.Cliente + "," + Roles.Operador)]
     public async Task<IActionResult> ReenviarComprobante(
         Guid comprobanteId,
-        [FromBody] ReenviarComprobanteRequest request)
+        [FromBody] ReenviarComprobanteRequest request,
+        CancellationToken ct)
     {
         if (request.Canal is null)
         {
@@ -230,12 +235,12 @@ public class DocumentosController : ControllerBase
 
         var comprobante = await _db.Comprobantes
             .AsNoTracking()
-            .SingleOrDefaultAsync(c => c.Id == comprobanteId);
+            .SingleOrDefaultAsync(c => c.Id == comprobanteId, ct);
 
-        if (comprobante is null)
-            return ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El comprobante no existe.", HttpContext.Request.Path);
+        if (ErrorDeLectura(comprobante) is { } error)
+            return error;
 
-        if (comprobante.Estado != "GENERADO")
+        if (comprobante!.Estado != EstadoComprobante.GENERADO)
         {
             return ProblemasHttp.Dominio(
                 StatusCodes.Status409Conflict,
@@ -254,5 +259,16 @@ public class DocumentosController : ControllerBase
         {
             Mensaje = $"Reenvío del comprobante {comprobanteId} encolado por {request.Canal}"
         });
+    }
+
+    private ActionResult? ErrorDeLectura(Comprobante? comprobante)
+    {
+        if (comprobante is null)
+            return ProblemasHttp.Generico(StatusCodes.Status404NotFound, "El comprobante no existe.", HttpContext.Request.Path);
+
+        if (!EsOperador && (!Guid.TryParse(User.Sub(), out var usuario) || comprobante.ClienteId != usuario))
+            return Forbid();
+
+        return null;
     }
 }

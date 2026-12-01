@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -7,6 +8,8 @@ namespace M8.Notificaciones.Api.Features.Documentos.Services;
 
 public class ComprobantePdfService : IComprobantePdfService
 {
+    private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
+
     public byte[] Generar(Comprobante comprobante)
     {
         return Document.Create(documento =>
@@ -21,9 +24,13 @@ public class ComprobantePdfService : IComprobantePdfService
                     .FontSize(22)
                     .Bold();
 
-                var fechaEmision = comprobante.EmitidoEn?.ToString("dd/MM/yyyy HH:mm")
-                ?? "Pendiente de emisión";
+                var fechaEmision = comprobante.EmitidoEn.HasValue
+                    ? comprobante.EmitidoEn.Value.ToUniversalTime().ToString("dd/MM/yyyy HH:mm 'UTC'", Cultura)
+                    : "Pendiente de emisión";
 
+                var textoImporte = comprobante.MontoTotal.HasValue && !string.IsNullOrWhiteSpace(comprobante.Moneda)
+                    ? $"Importe: {comprobante.MontoTotal.Value.ToString("N2", Cultura)} {comprobante.Moneda}"
+                    : "Importe: No informado";
 
                 pagina.Content().Column(columna =>
                 {
@@ -43,7 +50,7 @@ public class ComprobantePdfService : IComprobantePdfService
 
                     columna.Item()
                         .AlignRight()
-                        .Text($"Importe: {comprobante.MontoTotal:N2} {comprobante.Moneda}")
+                        .Text(textoImporte)
                         .FontSize(16)
                         .Bold();
                 });
