@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using M8.Notificaciones.Api.Features.Documentos.Dtos;
 using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
@@ -12,6 +10,7 @@ using StackExchange.Redis;
 
 namespace M8.Notificaciones.Tests.Documentos;
 
+[Collection(nameof(MedicionesTests))]
 public sealed class QrTests
 {
     [Fact]
@@ -63,6 +62,138 @@ public sealed class QrTests
         Assert.Equal(5, intentos);
     }
 
+    [Fact]
+    public async Task ConsumirAsync_devuelve_exito_y_datos_cuando_transaccion_confirma()
+    {
+        var viajeId = Guid.NewGuid();
+        var qrId = Guid.NewGuid();
+        var jsonVigente = JsonSerializer.Serialize(new
+        {
+            QrId = qrId,
+            ViajeId = viajeId,
+            Estado = "Vigente",
+            ExpiraEn = DateTime.UtcNow.AddMinutes(5)
+        });
+
+        var tran = MedicionesTests.RedisProxy.Crear<ITransaction>(metodo => metodo switch
+        {
+            "AddCondition" => null!,
+            "StringSetAsync" => Task.FromResult(true),
+            "KeyDeleteAsync" => Task.FromResult(true),
+            "ExecuteAsync" => Task.FromResult(true),
+            _ => throw new NotSupportedException(metodo)
+        });
+        var db = MedicionesTests.RedisProxy.Crear<IDatabase>(metodo => metodo switch
+        {
+            "StringGetAsync" => Task.FromResult((RedisValue)jsonVigente),
+            "CreateTransaction" => tran,
+            _ => throw new NotSupportedException(metodo)
+        });
+        var servicio = new QrService(MedicionesTests.RedisProxy.Crear<IConnectionMultiplexer>(_ => db));
+
+        var resultado = await servicio.ConsumirAsync("token-valido", viajeId);
+
+        Assert.Equal(EstadoValidacionQr.Exito, resultado.Estado);
+        Assert.NotNull(resultado.Datos);
+        Assert.Equal(qrId, resultado.Datos!.QrId);
+        Assert.Equal(viajeId, resultado.Datos.ViajeId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{json-invalido")]
+    public async Task ConsumirAsync_devuelve_no_existe_si_clave_falta_o_json_es_corrupto(string? valorEnRedis)
+    {
+        var db = MedicionesTests.RedisProxy.Crear<IDatabase>(metodo => metodo switch
+        {
+            "StringGetAsync" => Task.FromResult(valorEnRedis is null ? RedisValue.Null : (RedisValue)valorEnRedis),
+            _ => throw new NotSupportedException(metodo)
+        });
+        var servicio = new QrService(MedicionesTests.RedisProxy.Crear<IConnectionMultiplexer>(_ => db));
+
+        var resultado = await servicio.ConsumirAsync("token-cualquiera", Guid.NewGuid());
+
+        Assert.Equal(EstadoValidacionQr.NoExiste, resultado.Estado);
+        Assert.Null(resultado.Datos);
+    }
+
+    [Fact]
+    public async Task ConsumirAsync_devuelve_expirado_cuando_vencio_la_validez()
+    {
+        var viajeId = Guid.NewGuid();
+        var jsonExpirado = JsonSerializer.Serialize(new
+        {
+            QrId = Guid.NewGuid(),
+            ViajeId = viajeId,
+            Estado = "Vigente",
+            ExpiraEn = DateTime.UtcNow.AddSeconds(-5)
+        });
+        var db = MedicionesTests.RedisProxy.Crear<IDatabase>(metodo => metodo switch
+        {
+            "StringGetAsync" => Task.FromResult((RedisValue)jsonExpirado),
+            _ => throw new NotSupportedException(metodo)
+        });
+        var servicio = new QrService(MedicionesTests.RedisProxy.Crear<IConnectionMultiplexer>(_ => db));
+
+        var resultado = await servicio.ConsumirAsync("token-expirado", viajeId);
+
+        Assert.Equal(EstadoValidacionQr.Expirado, resultado.Estado);
+        Assert.Null(resultado.Datos);
+    }
+
+    [Theory]
+    [InlineData("Vigente")]
+    [InlineData("Usado")]
+    [InlineData("Reemplazado")]
+    public async Task ConsumirAsync_devuelve_viaje_no_coincide_antes_de_revelar_estado(string estadoEnRedis)
+    {
+        var viajeDelQr = Guid.NewGuid();
+        var otroViaje = Guid.NewGuid();
+        var json = JsonSerializer.Serialize(new
+        {
+            QrId = Guid.NewGuid(),
+            ViajeId = viajeDelQr,
+            Estado = estadoEnRedis,
+            ExpiraEn = DateTime.UtcNow.AddMinutes(5)
+        });
+        var db = MedicionesTests.RedisProxy.Crear<IDatabase>(metodo => metodo switch
+        {
+            "StringGetAsync" => Task.FromResult((RedisValue)json),
+            _ => throw new NotSupportedException(metodo)
+        });
+        var servicio = new QrService(MedicionesTests.RedisProxy.Crear<IConnectionMultiplexer>(_ => db));
+
+        var resultado = await servicio.ConsumirAsync("token-ajeno", otroViaje);
+
+        Assert.Equal(EstadoValidacionQr.ViajeNoCoincide, resultado.Estado);
+    }
+
+    [Theory]
+    [InlineData("Usado", EstadoValidacionQr.YaUsado)]
+    [InlineData("Reemplazado", EstadoValidacionQr.Reemplazado)]
+    public async Task ConsumirAsync_devuelve_usado_o_reemplazado_segun_estado_previo_en_redis(
+        string estadoEnRedis, EstadoValidacionQr esperado)
+    {
+        var viajeId = Guid.NewGuid();
+        var json = JsonSerializer.Serialize(new
+        {
+            QrId = Guid.NewGuid(),
+            ViajeId = viajeId,
+            Estado = estadoEnRedis,
+            ExpiraEn = DateTime.UtcNow.AddMinutes(5)
+        });
+        var db = MedicionesTests.RedisProxy.Crear<IDatabase>(metodo => metodo switch
+        {
+            "StringGetAsync" => Task.FromResult((RedisValue)json),
+            _ => throw new NotSupportedException(metodo)
+        });
+        var servicio = new QrService(MedicionesTests.RedisProxy.Crear<IConnectionMultiplexer>(_ => db));
+
+        var resultado = await servicio.ConsumirAsync("token-estado", viajeId);
+
+        Assert.Equal(esperado, resultado.Estado);
+    }
+
     [Theory]
     [InlineData("Reemplazado", EstadoValidacionQr.Reemplazado)]
     [InlineData("Usado", EstadoValidacionQr.YaUsado)]
@@ -101,13 +232,7 @@ public sealed class QrTests
     [Fact]
     public async Task GenerarQr_exige_roles_ownership_y_cabecera_no_store_con_idempotencia_por_sub()
     {
-        var doble = new QrServiceEnMemoria();
-        await using var baseApi = new ApiDePrueba();
-        using var api = baseApi.WithWebHostBuilder(b => b.ConfigureServices(s =>
-        {
-            s.RemoveAll<IQrService>();
-            s.AddSingleton<IQrService>(doble);
-        }));
+        await using var api = new ApiDePrueba();
 
         var viajeId = Guid.NewGuid();
         var clienteA = Guid.NewGuid();
@@ -136,14 +261,14 @@ public sealed class QrTests
         Assert.True(r201.Headers.CacheControl?.NoStore);
         var json1 = await r201.LeerAsync();
         Assert.False(json1.GetProperty("imagenPng").GetString()!.StartsWith("data:", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(1, doble.LlamadasGenerar);
+        Assert.Equal(1, api.Qr.LlamadasGenerar);
 
         // Replay idempotente -> mismo 201 + Cache-Control: no-store sin regenerar
         using var rReplay = await httpClienteA.SendAsync(Json.Post(ruta, new { clienteId = clienteA }, mismaClave));
         Assert.Equal(HttpStatusCode.Created, rReplay.StatusCode);
         Assert.True(rReplay.Headers.CacheControl?.NoStore);
         Assert.Equal(json1.GetProperty("qrId").GetGuid(), (await rReplay.LeerAsync()).GetProperty("qrId").GetGuid());
-        Assert.Equal(1, doble.LlamadasGenerar);
+        Assert.Equal(1, api.Qr.LlamadasGenerar);
 
         // Misma clave y distinto cuerpo -> 422
         using var r422 = await httpClienteA.SendAsync(Json.Post(ruta, new { clienteId = clienteA, validezSegundos = 120 }, mismaClave));
@@ -154,7 +279,7 @@ public sealed class QrTests
         using var httpClienteB = CrearCliente(api, ["CLIENTE"], clienteB, azp: "app-movil");
         using var rClienteB = await httpClienteB.SendAsync(Json.Post(ruta, new { clienteId = clienteB }, mismaClave));
         Assert.Equal(HttpStatusCode.Created, rClienteB.StatusCode);
-        Assert.Equal(2, doble.LlamadasGenerar);
+        Assert.Equal(2, api.Qr.LlamadasGenerar);
 
         // SERVICIO puede generar para cualquier clienteId -> 201
         using var servicio = CrearCliente(api, ["viajes-be"], Guid.NewGuid(), azp: "grupo-05");
@@ -166,13 +291,7 @@ public sealed class QrTests
     [Fact]
     public async Task GenerarQr_rechaza_entradas_invalidas_400_415_y_conflicto_concurrencia_409()
     {
-        var doble = new QrServiceEnMemoria();
-        await using var baseApi = new ApiDePrueba();
-        using var api = baseApi.WithWebHostBuilder(b => b.ConfigureServices(s =>
-        {
-            s.RemoveAll<IQrService>();
-            s.AddSingleton<IQrService>(doble);
-        }));
+        await using var api = new ApiDePrueba();
 
         var viajeId = Guid.NewGuid();
         var clienteId = Guid.NewGuid();
@@ -182,6 +301,11 @@ public sealed class QrTests
         using var rSinClave = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId }));
         Assert.Equal(HttpStatusCode.BadRequest, rSinClave.StatusCode);
 
+        // UUID inválido en ruta -> 400 problem+json
+        using var rUuidInvalido = await servicio.SendAsync(Json.Post("/api/v1/viajes/no-es-uuid/qr", new { clienteId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.BadRequest, rUuidInvalido.StatusCode);
+        Assert.Equal("application/problem+json", rUuidInvalido.Content.Headers.ContentType?.MediaType);
+
         // viajeId Guid.Empty -> 400
         using var rViajeVacio = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{Guid.Empty}/qr", new { clienteId }, Guid.NewGuid().ToString()));
         Assert.Equal(HttpStatusCode.BadRequest, rViajeVacio.StatusCode);
@@ -189,6 +313,12 @@ public sealed class QrTests
         // clienteId Guid.Empty -> 400
         using var rClienteVacio = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId = Guid.Empty }, Guid.NewGuid().ToString()));
         Assert.Equal(HttpStatusCode.BadRequest, rClienteVacio.StatusCode);
+
+        // validezSegundos fuera de rango (30..3600) -> 400
+        using var rValidezMenor = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 29 }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.BadRequest, rValidezMenor.StatusCode);
+        using var rValidezMayor = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 3601 }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.BadRequest, rValidezMayor.StatusCode);
 
         // Falta clienteId -> 400 (JsonRequired)
         using var rSinCliente = await PostCrudoAsync(servicio, $"/api/v1/viajes/{viajeId}/qr", """{"validezSegundos":60}""", Guid.NewGuid().ToString());
@@ -209,7 +339,7 @@ public sealed class QrTests
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, r415.StatusCode);
 
         // Concurrencia agotada -> 409 application/problem+json
-        doble.ForzarConflictoGenerar = true;
+        api.Qr.ForzarConflictoGenerar = true;
         using var r409 = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId }, Guid.NewGuid().ToString()));
         Assert.Equal(HttpStatusCode.Conflict, r409.StatusCode);
         Assert.Equal("application/problem+json", r409.Content.Headers.ContentType?.MediaType);
@@ -219,26 +349,33 @@ public sealed class QrTests
     [Fact]
     public async Task ValidarQr_cumple_seguridad_idempotencia_contrato_y_codigos_de_error()
     {
-        var doble = new QrServiceEnMemoria();
-        await using var baseApi = new ApiDePrueba();
-        using var api = baseApi.WithWebHostBuilder(b => b.ConfigureServices(s =>
-        {
-            s.RemoveAll<IQrService>();
-            s.AddSingleton<IQrService>(doble);
-        }));
+        await using var api = new ApiDePrueba();
 
         var viajeId = Guid.NewGuid();
+        var otroViajeId = Guid.NewGuid();
         var clienteId = Guid.NewGuid();
+        using var anonimo = api.CreateClient();
         using var servicio = CrearCliente(api, ["viajes-be"], Guid.NewGuid(), azp: "grupo-05");
         using var cliente = CrearCliente(api, ["CLIENTE"], clienteId);
+        using var operador = CrearCliente(api, ["OPERADOR"], Guid.NewGuid());
 
-        // CLIENTE -> 403
-        using var r403 = await cliente.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId }, Guid.NewGuid().ToString()));
-        Assert.Equal(HttpStatusCode.Forbidden, r403.StatusCode);
+        // Sin token -> 401
+        using var r401 = await anonimo.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Unauthorized, r401.StatusCode);
+
+        // CLIENTE y OPERADOR -> 403
+        using var r403Cli = await cliente.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Forbidden, r403Cli.StatusCode);
+        using var r403Op = await operador.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Forbidden, r403Op.StatusCode);
 
         // Sin Idempotency-Key -> 400
         using var rSinClave = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId }));
         Assert.Equal(HttpStatusCode.BadRequest, rSinClave.StatusCode);
+
+        // viajeId Guid.Empty -> 400
+        using var rViajeVacio = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "abc", viajeId = Guid.Empty }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.BadRequest, rViajeVacio.StatusCode);
 
         // Propiedad desconocida -> 400
         using var rExtra = await PostCrudoAsync(servicio, "/api/v1/qr/validaciones",
@@ -259,23 +396,50 @@ public sealed class QrTests
         using var r415 = await servicio.SendAsync(req415);
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, r415.StatusCode);
 
-        // Generar QR y validarlo con Idempotency-Key
-        using var rGen = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId }, Guid.NewGuid().ToString()));
-        var token = (await rGen.LeerAsync()).GetProperty("token").GetString()!;
+        // Generar QR 1 y luego QR 2 para el mismo viaje -> QR 1 queda REEMPLAZADO
+        using var rGen1 = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId }, Guid.NewGuid().ToString()));
+        var token1 = (await rGen1.LeerAsync()).GetProperty("token").GetString()!;
 
+        using var rGen2 = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId }, Guid.NewGuid().ToString()));
+        var token2 = (await rGen2.LeerAsync()).GetProperty("token").GetString()!;
+
+        // Validar QR 1 reemplazado -> 409 /errores/qr-reemplazado
+        using var rReemplazado = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token1, viajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Conflict, rReemplazado.StatusCode);
+        Assert.Equal("/errores/qr-reemplazado", (await rReemplazado.LeerAsync()).GetProperty("type").GetString());
+
+        // Validar QR 2 con otro viajeId -> 422 /errores/qr-viaje-no-coincide
+        using var rViajeDistinto = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId = otroViajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rViajeDistinto.StatusCode);
+        Assert.Equal("/errores/qr-viaje-no-coincide", (await rViajeDistinto.LeerAsync()).GetProperty("type").GetString());
+
+        // Validar QR 2 con Idempotency-Key -> 200
         var claveVal = Guid.NewGuid().ToString();
-        using var r200 = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token, viajeId }, claveVal));
+        using var r200 = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId }, claveVal));
         Assert.Equal(HttpStatusCode.OK, r200.StatusCode);
 
         // Reintento con misma Idempotency-Key -> mismo 200 (idempotente)
-        using var rReplay = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token, viajeId }, claveVal));
+        using var rReplay = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId }, claveVal));
         Assert.Equal(HttpStatusCode.OK, rReplay.StatusCode);
 
+        // Misma Idempotency-Key con otro cuerpo -> 422 /errores/idempotency-key-reutilizada
+        using var rClaveReutilizada = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "otro", viajeId }, claveVal));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rClaveReutilizada.StatusCode);
+        Assert.Equal("/errores/idempotency-key-reutilizada", (await rClaveReutilizada.LeerAsync()).GetProperty("type").GetString());
+
         // Segunda validación con otra Idempotency-Key -> 409 /errores/qr-usado
-        using var rUsado = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token, viajeId }, Guid.NewGuid().ToString()));
+        using var rUsado = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token2, viajeId }, Guid.NewGuid().ToString()));
         Assert.Equal(HttpStatusCode.Conflict, rUsado.StatusCode);
         Assert.Equal("application/problem+json", rUsado.Content.Headers.ContentType?.MediaType);
         Assert.Equal("/errores/qr-usado", (await rUsado.LeerAsync()).GetProperty("type").GetString());
+
+        // QR expirado -> 422 /errores/qr-expirado
+        using var rGen3 = await servicio.SendAsync(Json.Post($"/api/v1/viajes/{otroViajeId}/qr", new { clienteId }, Guid.NewGuid().ToString()));
+        var token3 = (await rGen3.LeerAsync()).GetProperty("token").GetString()!;
+        api.Qr.ExpirarToken(token3);
+        using var rExpirado = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = token3, viajeId = otroViajeId }, Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rExpirado.StatusCode);
+        Assert.Equal("/errores/qr-expirado", (await rExpirado.LeerAsync()).GetProperty("type").GetString());
 
         // Token inexistente -> 404
         using var r404 = await servicio.SendAsync(Json.Post("/api/v1/qr/validaciones", new { token = "no-existe", viajeId }, Guid.NewGuid().ToString()));
@@ -283,8 +447,7 @@ public sealed class QrTests
         Assert.Equal("application/problem+json", r404.Content.Headers.ContentType?.MediaType);
     }
 
-    private static HttpClient CrearCliente(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> api,
-        string[] roles, Guid sub, string azp = "grupo-de-prueba")
+    private static HttpClient CrearCliente(ApiDePrueba api, string[] roles, Guid sub, string azp = "grupo-de-prueba")
     {
         var http = api.CreateClient();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
@@ -300,45 +463,5 @@ public sealed class QrTests
         };
         req.Headers.Add("Idempotency-Key", clave);
         return http.SendAsync(req);
-    }
-
-    private sealed class QrServiceEnMemoria : IQrService
-    {
-        private readonly Dictionary<string, (Guid QrId, Guid ViajeId, bool Usado)> _tokens = new();
-        public int LlamadasGenerar { get; private set; }
-        public bool ForzarConflictoGenerar { get; set; }
-
-        public Task<QrResponse> GenerarAsync(Guid viajeId, Guid clienteId, int validezSegundos)
-        {
-            LlamadasGenerar++;
-            if (ForzarConflictoGenerar)
-                throw new ConflictoConcurrenciaQrException("Conflicto simulado");
-
-            var qrId = Guid.NewGuid();
-            var token = "tok-" + Guid.NewGuid().ToString("N");
-            _tokens[token] = (qrId, viajeId, false);
-            return Task.FromResult(new QrResponse(
-                QrId: qrId,
-                ViajeId: viajeId,
-                Estado: "VIGENTE",
-                Token: token,
-                ImagenPng: Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
-                ExpiraEn: DateTime.UtcNow.AddSeconds(validezSegundos)));
-        }
-
-        public Task<ResultadoValidacionQr> ConsumirAsync(string token, Guid viajeId)
-        {
-            if (!_tokens.TryGetValue(token, out var reg))
-                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.NoExiste));
-            if (reg.ViajeId != viajeId)
-                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.ViajeNoCoincide));
-            if (reg.Usado)
-                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.YaUsado));
-
-            _tokens[token] = reg with { Usado = true };
-            return Task.FromResult(new ResultadoValidacionQr(
-                EstadoValidacionQr.Exito,
-                new ValidacionQr(reg.QrId, reg.ViajeId, DateTime.UtcNow)));
-        }
     }
 }

@@ -133,6 +133,10 @@ public sealed class ComprobantesLecturaTests
         var sinToken = await api.CreateClient().GetAsync("/api/v1/comprobantes");
         Assert.Equal(HttpStatusCode.Unauthorized, sinToken.StatusCode);
 
+        // SERVICIO -> 403
+        var servicioProhibido = await api.ClienteServicio().GetAsync("/api/v1/comprobantes");
+        Assert.Equal(HttpStatusCode.Forbidden, servicioProhibido.StatusCode);
+
         // CLIENTE pasando clienteId -> 403
         var httpClienteA = ClienteDe(api, clienteA, "CLIENTE");
         var prohibido = await httpClienteA.GetAsync($"/api/v1/comprobantes?clienteId={clienteA}");
@@ -174,6 +178,10 @@ public sealed class ComprobantesLecturaTests
         var malaPagina = await httpOperador.GetAsync("/api/v1/comprobantes?page=-1&size=0");
         Assert.Equal(HttpStatusCode.BadRequest, malaPagina.StatusCode);
         Assert.Equal("application/problem+json", malaPagina.Content.Headers.ContentType?.MediaType);
+
+        var tamanoExcedido = await httpOperador.GetAsync("/api/v1/comprobantes?page=0&size=101");
+        Assert.Equal(HttpStatusCode.BadRequest, tamanoExcedido.StatusCode);
+        Assert.Equal("application/problem+json", tamanoExcedido.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
@@ -184,6 +192,7 @@ public sealed class ComprobantesLecturaTests
         var clienteB = Guid.NewGuid();
         var generadoId = Guid.NewGuid();
         var pendienteId = Guid.NewGuid();
+        var errorId = Guid.NewGuid();
 
         await SembrarAsync(api,
             new Comprobante
@@ -209,11 +218,31 @@ public sealed class ComprobantesLecturaTests
                 Motivo = MotivoComprobante.FINALIZACION_VIAJE,
                 Estado = EstadoComprobante.PENDIENTE,
                 CreadoEn = DateTimeOffset.UtcNow
+            },
+            new Comprobante
+            {
+                Id = errorId,
+                EventoId = Guid.NewGuid(),
+                ViajeId = Guid.NewGuid(),
+                ClienteId = clienteA,
+                Motivo = MotivoComprobante.REINTEGRO,
+                Estado = EstadoComprobante.ERROR,
+                CreadoEn = DateTimeOffset.UtcNow
             });
 
+        var anonimo = api.CreateClient();
+        var httpServicio = api.ClienteServicio();
         var httpA = ClienteDe(api, clienteA, "CLIENTE");
         var httpB = ClienteDe(api, clienteB, "CLIENTE");
         var httpOp = api.ClienteCon("OPERADOR");
+
+        // Sin token -> 401 en detalle y PDF
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync($"/api/v1/comprobantes/{generadoId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync($"/api/v1/comprobantes/{generadoId}/pdf")).StatusCode);
+
+        // SERVICIO -> 403 en detalle y PDF
+        Assert.Equal(HttpStatusCode.Forbidden, (await httpServicio.GetAsync($"/api/v1/comprobantes/{generadoId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await httpServicio.GetAsync($"/api/v1/comprobantes/{generadoId}/pdf")).StatusCode);
 
         // UUID inválido (sin :guid en la ruta) -> 400 problem+json (NO 404)
         var uuidInvalidoDetalle = await httpA.GetAsync("/api/v1/comprobantes/no-es-uuid");
@@ -224,22 +253,33 @@ public sealed class ComprobantesLecturaTests
         Assert.Equal(HttpStatusCode.BadRequest, uuidInvalidoPdf.StatusCode);
         Assert.Equal("application/problem+json", uuidInvalidoPdf.Content.Headers.ContentType?.MediaType);
 
-        // No existe -> 404 problem+json
+        // No existe -> 404 problem+json en detalle y PDF
         var noExiste = await httpA.GetAsync($"/api/v1/comprobantes/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, noExiste.StatusCode);
         Assert.Equal("application/problem+json", noExiste.Content.Headers.ContentType?.MediaType);
+
+        var noExistePdf = await httpA.GetAsync($"/api/v1/comprobantes/{Guid.NewGuid()}/pdf");
+        Assert.Equal(HttpStatusCode.NotFound, noExistePdf.StatusCode);
+        Assert.Equal("application/problem+json", noExistePdf.Content.Headers.ContentType?.MediaType);
 
         // CLIENTE ajeno -> 403 en detalle y PDF
         Assert.Equal(HttpStatusCode.Forbidden, (await httpB.GetAsync($"/api/v1/comprobantes/{generadoId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await httpB.GetAsync($"/api/v1/comprobantes/{generadoId}/pdf")).StatusCode);
 
-        // PDF de comprobante PENDIENTE -> 409 /errores/comprobante-no-generado en problem+json
+        // PDF de comprobante PENDIENTE o ERROR -> 409 /errores/comprobante-no-generado en problem+json
         var conflicto = await httpA.GetAsync($"/api/v1/comprobantes/{pendienteId}/pdf");
         Assert.Equal(HttpStatusCode.Conflict, conflicto.StatusCode);
         Assert.Equal("application/problem+json", conflicto.Content.Headers.ContentType?.MediaType);
         using (var docConf = JsonDocument.Parse(await conflicto.Content.ReadAsStringAsync()))
         {
             Assert.Equal("/errores/comprobante-no-generado", docConf.RootElement.GetProperty("type").GetString());
+        }
+
+        var conflictoError = await httpA.GetAsync($"/api/v1/comprobantes/{errorId}/pdf");
+        Assert.Equal(HttpStatusCode.Conflict, conflictoError.StatusCode);
+        using (var docErr = JsonDocument.Parse(await conflictoError.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("/errores/comprobante-no-generado", docErr.RootElement.GetProperty("type").GetString());
         }
 
         // PDF de comprobante GENERADO -> 200 application/pdf + %PDF- + Cache-Control: no-store
