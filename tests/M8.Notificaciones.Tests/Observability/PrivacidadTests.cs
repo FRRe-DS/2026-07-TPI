@@ -34,6 +34,7 @@ using StackExchange.Redis;
 
 namespace M8.Notificaciones.Tests.Observability;
 
+[Collection(nameof(MedicionesTests))]
 public class PrivacidadTests
 {
     [Fact]

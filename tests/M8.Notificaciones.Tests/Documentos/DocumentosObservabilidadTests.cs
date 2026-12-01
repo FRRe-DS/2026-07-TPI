@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Text;
@@ -152,9 +153,10 @@ public sealed class DocumentosObservabilidadTests
         Assert.Equal(resultadoEsperado, etiquetas["resultado"]);
         Assert.Equal(reintentadoEsperado, etiquetas["reintentado"]);
 
-        Assert.Equal(intentosEsperados, trazas.Spans.Count);
-        Assert.Equal(resultadoEsperado, trazas.Spans[^1].GetTagItem("m8.resultado"));
-        Assert.Equal(reintentadoEsperado == "si", trazas.Spans[^1].GetTagItem("m8.reintentado"));
+        var spans = trazas.Spans.ToArray();
+        Assert.Equal(intentosEsperados, spans.Length);
+        Assert.Equal(resultadoEsperado, spans[^1].GetTagItem("m8.resultado"));
+        Assert.Equal(reintentadoEsperado == "si", spans[^1].GetTagItem("m8.reintentado"));
     }
 
     [Fact]
@@ -262,7 +264,7 @@ public sealed class DocumentosObservabilidadTests
     private sealed class Muestras : IDisposable
     {
         private readonly MeterListener _listener = new();
-        public List<(long Valor, Dictionary<string, object?> Etiquetas)> Valores { get; } = [];
+        public ConcurrentQueue<(long Valor, Dictionary<string, object?> Etiquetas)> Valores { get; } = new();
 
         public Muestras(string nombre)
         {
@@ -271,7 +273,7 @@ public sealed class DocumentosObservabilidadTests
                 if (instrumento.Name == nombre) listener.EnableMeasurementEvents(instrumento);
             };
             _listener.SetMeasurementEventCallback<long>((_, valor, tags, _) =>
-                Valores.Add((valor, tags.ToArray().ToDictionary(t => t.Key, t => t.Value))));
+                Valores.Enqueue((valor, tags.ToArray().ToDictionary(t => t.Key, t => t.Value))));
             _listener.Start();
         }
 
@@ -281,7 +283,7 @@ public sealed class DocumentosObservabilidadTests
     private sealed class Trazas : IDisposable
     {
         private readonly ActivityListener _listener;
-        public List<Activity> Spans { get; } = [];
+        public ConcurrentQueue<Activity> Spans { get; } = new();
 
         public Trazas(string nombreEsperado)
         {
@@ -291,7 +293,7 @@ public sealed class DocumentosObservabilidadTests
                 Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
                 ActivityStopped = a =>
                 {
-                    if (a.DisplayName == nombreEsperado) Spans.Add(a);
+                    if (a.DisplayName == nombreEsperado) Spans.Enqueue(a);
                 }
             };
             ActivitySource.AddActivityListener(_listener);

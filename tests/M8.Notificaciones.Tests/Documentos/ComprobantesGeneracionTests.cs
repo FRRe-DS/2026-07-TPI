@@ -14,10 +14,12 @@ using M8.Notificaciones.Api.Features.Eventos.Dtos;
 using M8.Notificaciones.Api.Features.Notificaciones;
 using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 using M8.Notificaciones.Tests.Viajes;
 
 namespace M8.Notificaciones.Tests.Documentos;
 
+[Collection(nameof(MedicionesTests))]
 public sealed class ComprobantesGeneracionTests
 {
     static ComprobantesGeneracionTests()
