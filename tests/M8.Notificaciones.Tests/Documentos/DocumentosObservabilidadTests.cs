@@ -193,6 +193,45 @@ public sealed class DocumentosObservabilidadTests
         Assert.Equal("conflicto", span.GetTagItem("m8.resultado"));
     }
 
+    [Fact]
+    public async Task ServicioComprobantes_registra_error_persistencia_y_no_cuenta_finalizado_si_falla_al_guardar()
+    {
+        using var muestras = new Muestras("m8.comprobantes.finalizados");
+        using var trazas = new Trazas("m8.comprobante.generar");
+
+        var interceptor = new ErrorAlModificarComprobante(() => new InvalidOperationException("error db"));
+        var opcionesDb = new DbContextOptionsBuilder<M8DbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(interceptor)
+            .Options;
+
+        await using var db = new M8DbContext(opcionesDb);
+        db.Comprobantes.Add(new Comprobante
+        {
+            EventoId = Guid.NewGuid(),
+            ViajeId = Guid.NewGuid(),
+            ClienteId = Guid.NewGuid(),
+            Motivo = MotivoComprobante.PAGO,
+            Estado = EstadoComprobante.PENDIENTE,
+            CreadoEn = Eventos.Momento
+        });
+        await db.SaveChangesAsync();
+        interceptor.Activo = true;
+
+        var pdf = new PdfProgramable(_ => Encoding.ASCII.GetBytes("%PDF-1.4 ok"));
+        var servicio = new ServicioComprobantes(
+            db, pdf, Options.Create(new OpcionesDocumentos()), NullLogger<ServicioComprobantes>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servicio.ProcesarPendientesAsync(Eventos.Momento.AddSeconds(1), default));
+
+        Assert.Empty(muestras.Valores);
+
+        var span = Assert.Single(trazas.Spans);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Equal("error_persistencia", span.GetTagItem("m8.resultado"));
+    }
+
     private sealed class PdfProgramable(Func<Comprobante, byte[]> generar) : IComprobantePdfService
     {
         public byte[] Generar(Comprobante comprobante) => generar(comprobante);
@@ -206,6 +245,17 @@ public sealed class DocumentosObservabilidadTests
             DbContextEventData evento, InterceptionResult<int> resultado, CancellationToken ct = default) =>
             Activo && evento.Context!.ChangeTracker.Entries<Comprobante>().Any(e => e.State == EntityState.Modified)
                 ? throw new DbUpdateConcurrencyException()
+                : base.SavingChangesAsync(evento, resultado, ct);
+    }
+
+    private sealed class ErrorAlModificarComprobante(Func<Exception> crearError) : SaveChangesInterceptor
+    {
+        public bool Activo { get; set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData evento, InterceptionResult<int> resultado, CancellationToken ct = default) =>
+            Activo && evento.Context!.ChangeTracker.Entries<Comprobante>().Any(e => e.State == EntityState.Modified)
+                ? throw crearError()
                 : base.SavingChangesAsync(evento, resultado, ct);
     }
 

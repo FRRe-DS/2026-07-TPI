@@ -9,12 +9,15 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using M8.Notificaciones.Api.Features.Documentos;
+using M8.Notificaciones.Api.Features.Documentos.Controllers;
 using M8.Notificaciones.Api.Features.Documentos.Dominio;
 using M8.Notificaciones.Api.Features.Documentos.Entities;
 using M8.Notificaciones.Api.Features.Documentos.Services;
@@ -144,10 +147,12 @@ public class PrivacidadTests
     {
         const string tokenSecreto = "QR_TOKEN_SECRETO_NO_EXPORTAR_991";
         const string secretoPdf = "DATO_COMPROBANTE_SECRETO_NO_EXPORTAR_992";
+        const string secretoPersistencia = "DATO_PERSISTENCIA_SECRETO_NO_EXPORTAR_993";
 
         var logsExportados = new ConcurrentQueue<string>();
         var trazasExportadas = new ConcurrentQueue<string>();
-        await using var colector = await IniciarColectorOtlpAsync(logsExportados, trazasExportadas);
+        var metricasExportadas = new ConcurrentQueue<string>();
+        await using var colector = await IniciarColectorOtlpAsync(logsExportados, trazasExportadas, metricasExportadas);
 
         var spans = new Captura<Activity, SpanCapturado>(s => new(s.DisplayName, s.TraceId, s.SpanId, s.ParentSpanId,
             s.TraceStateString, s.Parent?.TraceStateString, s.Events.Any(), s.TagObjects.ToDictionary(t => t.Key, t => t.Value)));
@@ -169,6 +174,7 @@ public class PrivacidadTests
             // Intentos indebidos en la categoría dedicada deben ser bloqueados por LogSeguro.
             logTelemetria.LogWarning("Comprobantes: generación fallida; estado {Estado}", tokenSecreto);
             logTelemetria.LogWarning(new InvalidOperationException(tokenSecreto), "QR: validación fallida en redis");
+            logTelemetria.LogError(new InvalidOperationException(secretoPersistencia), "Comprobantes: no se pudo persistir el resultado");
 
             // 1. QrService.ConsumirAsync exitoso y con error de Redis que contiene el token en la excepción.
             var viajeId = Guid.NewGuid();
@@ -237,34 +243,66 @@ public class PrivacidadTests
 
             await servicioComprobantes.ProcesarPendientesAsync(Eventos.Momento.AddSeconds(5), default);
             await servicioComprobantes.ProcesarPendientesAsync(Eventos.Momento.AddSeconds(10), default);
+
+            // 3. Error de persistencia en ServicioComprobantes con secreto en la excepción: debe exportar log seguro sin el secreto.
+            var interceptor = new ErrorPersistenciaComprobante(secretoPersistencia);
+            await using var dbError = new M8DbContext(new DbContextOptionsBuilder<M8DbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .AddInterceptors(interceptor)
+                .Options);
+            dbError.Comprobantes.Add(new Comprobante
+            {
+                EventoId = Guid.NewGuid(),
+                ViajeId = viajeId,
+                ClienteId = Guid.NewGuid(),
+                Motivo = MotivoComprobante.PAGO,
+                Estado = EstadoComprobante.PENDIENTE,
+                CreadoEn = Eventos.Momento
+            });
+            await dbError.SaveChangesAsync();
+            interceptor.Activo = true;
+            var servicioDbError = new ServicioComprobantes(
+                dbError, new PdfFalso(_ => Encoding.ASCII.GetBytes("%PDF-1.4 ok")), opciones,
+                app.Services.GetRequiredService<ILogger<ServicioComprobantes>>(), telemetria);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                servicioDbError.ProcesarPendientesAsync(Eventos.Momento.AddSeconds(15), default));
+
             await app.StopAsync();
         }
 
         var logsOtlp = string.Concat(logsExportados);
         var trazasOtlp = string.Concat(trazasExportadas);
+        var metricasOtlp = string.Concat(metricasExportadas);
 
         Assert.Contains("QR: validación fallida en redis", logsOtlp);
         Assert.Contains("Comprobantes: generación fallida; estado PENDIENTE", logsOtlp);
         Assert.Contains("Comprobantes: generación fallida; estado ERROR", logsOtlp);
-        Assert.DoesNotContain(tokenSecreto, logsOtlp);
-        Assert.DoesNotContain(secretoPdf, logsOtlp);
-
+        Assert.Contains("Comprobantes: no se pudo persistir el resultado", logsOtlp);
         Assert.Contains("m8.qr.validar", trazasOtlp);
         Assert.Contains("m8.comprobante.generar", trazasOtlp);
-        Assert.DoesNotContain(tokenSecreto, trazasOtlp);
-        Assert.DoesNotContain(secretoPdf, trazasOtlp);
+
+        foreach (var secreto in new[] { tokenSecreto, secretoPdf, secretoPersistencia })
+        {
+            Assert.DoesNotContain(secreto, logsOtlp);
+            Assert.DoesNotContain(secreto, trazasOtlp);
+            Assert.DoesNotContain(secreto, metricasOtlp);
+        }
 
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.qr.validar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "exito"));
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.qr.validar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "fallido"));
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.comprobante.generar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "generado"));
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.comprobante.generar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "error"));
+        Assert.Contains(spans.Items, s => s.DisplayName == "m8.comprobante.generar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "error_persistencia"));
         Assert.All(spans.Items, span =>
         {
+            Assert.True(string.IsNullOrEmpty(span.Estado));
             Assert.False(span.TieneEventos);
-            Assert.DoesNotContain(tokenSecreto, span.DisplayName);
-            Assert.DoesNotContain(secretoPdf, span.DisplayName);
-            Assert.DoesNotContain(tokenSecreto, string.Join(' ', span.Tags));
-            Assert.DoesNotContain(secretoPdf, string.Join(' ', span.Tags));
+            var textoTags = string.Join(' ', span.Tags);
+            foreach (var secreto in new[] { tokenSecreto, secretoPdf, secretoPersistencia })
+            {
+                Assert.DoesNotContain(secreto, span.DisplayName);
+                Assert.DoesNotContain(secreto, textoTags);
+            }
         });
     }
 
@@ -276,18 +314,18 @@ public class PrivacidadTests
 
         var logsExportados = new ConcurrentQueue<string>();
         var trazasExportadas = new ConcurrentQueue<string>();
-        await using var colector = await IniciarColectorOtlpAsync(logsExportados, trazasExportadas);
+        var metricasExportadas = new ConcurrentQueue<string>();
+        await using var colector = await IniciarColectorOtlpAsync(logsExportados, trazasExportadas, metricasExportadas);
 
         var spans = new Captura<Activity, SpanCapturado>(s => new(s.DisplayName, s.TraceId, s.SpanId, s.ParentSpanId,
             s.TraceStateString, s.Parent?.TraceStateString, s.Events.Any(), s.TagObjects.ToDictionary(t => t.Key, t => t.Value)));
 
         string tokenQrGenerado;
+        var clienteId = Guid.NewGuid();
+        var viajeId = Guid.NewGuid();
+        var comprobanteId = Guid.NewGuid();
         await using (var api = new ApiConObservabilidadDocumentos(colector.Urls.Single(), spans))
         {
-            var clienteId = Guid.NewGuid();
-            var viajeId = Guid.NewGuid();
-            var comprobanteId = Guid.NewGuid();
-
             await api.EnScopeAsync(async sp =>
             {
                 var db = sp.GetRequiredService<M8DbContext>();
@@ -298,10 +336,8 @@ public class PrivacidadTests
                     ViajeId = viajeId,
                     ClienteId = clienteId,
                     Motivo = MotivoComprobante.PAGO,
-                    Estado = EstadoComprobante.GENERADO,
-                    CreadoEn = Eventos.Momento,
-                    EmitidoEn = Eventos.Momento,
-                    UrlPdf = $"/api/v1/comprobantes/{comprobanteId}/pdf"
+                    Estado = EstadoComprobante.PENDIENTE,
+                    CreadoEn = Eventos.Momento
                 });
                 db.ContactosDestinatarios.Add(new ContactoDestinatario
                 {
@@ -314,12 +350,15 @@ public class PrivacidadTests
                 return 0;
             });
 
+            // 1. Generar comprobante vía ServicioComprobantes resuelto desde DI (debe emitir traza m8.comprobante.generar).
+            Assert.Equal(1, await api.ProcesarComprobantesAsync(Eventos.Momento.AddSeconds(1)));
+
             using var servicio = api.ClienteServicio();
             using var cliente = api.CreateClient();
             cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
                 "Bearer", ApiDePrueba.Token(["CLIENTE"], sub: clienteId.ToString()));
 
-            // 1. Generar QR (QrService real con Redis en memoria) y validarlo dos veces (200 y 409).
+            // 2. Generar QR (QrService real con Redis en memoria) y validarlo dos veces (200 y 409).
             using var rQr = await servicio.SendAsync(
                 Json.Post($"/api/v1/viajes/{viajeId}/qr", new { clienteId, validezSegundos = 120 }, Guid.NewGuid().ToString()));
             Assert.Equal(HttpStatusCode.Created, rQr.StatusCode);
@@ -333,7 +372,10 @@ public class PrivacidadTests
                 Json.Post("/api/v1/qr/validaciones", new { token = tokenQrGenerado, viajeId }, Guid.NewGuid().ToString()));
             Assert.Equal(HttpStatusCode.Conflict, rValUsado.StatusCode);
 
-            // 2. Reenviar comprobante por EMAIL y SMS y despachar con error que incluye los contactos y luego éxito.
+            // 3. Descargar PDF y reenviar comprobante por EMAIL y SMS, despachando con error (con contacto) y luego éxito.
+            using var rPdf = await cliente.GetAsync($"/api/v1/comprobantes/{comprobanteId}/pdf");
+            Assert.Equal(HttpStatusCode.OK, rPdf.StatusCode);
+
             using var rReenvioEmail = await cliente.SendAsync(
                 Json.Post($"/api/v1/comprobantes/{comprobanteId}/reenvios", new { canal = "EMAIL" }, Guid.NewGuid().ToString()));
             Assert.Equal(HttpStatusCode.Accepted, rReenvioEmail.StatusCode);
@@ -351,27 +393,37 @@ public class PrivacidadTests
 
         var logsOtlp = string.Concat(logsExportados);
         var trazasOtlp = string.Concat(trazasExportadas);
+        var metricasOtlp = string.Concat(metricasExportadas);
 
         // Confirmar que OTLP exportó señales reales (evitar falsos positivos sobre buffers vacíos).
         Assert.Contains("Notificaciones: intento fallido; estado PENDIENTE", logsOtlp);
         Assert.Contains("m8.qr.generar", trazasOtlp);
         Assert.Contains("m8.qr.validar", trazasOtlp);
+        Assert.Contains("m8.comprobante.generar", trazasOtlp);
 
-        // Ningún token QR ni contacto de reenvío debe aparecer en logs ni trazas exportadas.
-        foreach (var secreto in new[] { tokenQrGenerado, emailSecreto, telefonoSecreto })
+        // Ningún token QR, contacto de reenvío ni identificador de ruta/entidad debe exportarse.
+        var secretos = new[]
+        {
+            tokenQrGenerado, emailSecreto, telefonoSecreto,
+            clienteId.ToString(), viajeId.ToString(), comprobanteId.ToString()
+        };
+        foreach (var secreto in secretos)
         {
             Assert.DoesNotContain(secreto, logsOtlp);
             Assert.DoesNotContain(secreto, trazasOtlp);
+            Assert.DoesNotContain(secreto, metricasOtlp);
         }
 
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.qr.generar");
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.qr.validar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "exito"));
         Assert.Contains(spans.Items, s => s.DisplayName == "m8.qr.validar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "ya_usado"));
+        Assert.Contains(spans.Items, s => s.DisplayName == "m8.comprobante.generar" && Equals(s.Tags.GetValueOrDefault("m8.resultado"), "generado"));
         Assert.All(spans.Items, span =>
         {
+            Assert.True(string.IsNullOrEmpty(span.Estado));
             Assert.False(span.TieneEventos);
             var textoTags = string.Join(' ', span.Tags);
-            foreach (var secreto in new[] { tokenQrGenerado, emailSecreto, telefonoSecreto })
+            foreach (var secreto in secretos)
             {
                 Assert.DoesNotContain(secreto, span.DisplayName);
                 Assert.DoesNotContain(secreto, textoTags);
@@ -381,31 +433,29 @@ public class PrivacidadTests
 
     private static async Task<WebApplication> IniciarColectorOtlpAsync(
         ConcurrentQueue<string> logsExportados,
-        ConcurrentQueue<string> trazasExportadas)
+        ConcurrentQueue<string> trazasExportadas,
+        ConcurrentQueue<string> metricasExportadas)
     {
         var receptor = WebApplication.CreateBuilder();
         receptor.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0, l => l.Protocols = HttpProtocols.Http2));
         var colector = receptor.Build();
 
-        colector.MapPost("/opentelemetry.proto.collector.logs.v1.LogsService/Export", async (HttpContext http) =>
+        static async Task RecibirAsync(HttpContext http, ConcurrentQueue<string> destino)
         {
             using var datos = new MemoryStream();
             await http.Request.Body.CopyToAsync(datos);
-            logsExportados.Enqueue(Encoding.UTF8.GetString(datos.ToArray()));
+            destino.Enqueue(Encoding.UTF8.GetString(datos.ToArray()));
             http.Response.ContentType = "application/grpc";
             await http.Response.Body.WriteAsync(new byte[5]);
             http.Response.AppendTrailer("grpc-status", "0");
-        });
+        }
 
-        colector.MapPost("/opentelemetry.proto.collector.trace.v1.TraceService/Export", async (HttpContext http) =>
-        {
-            using var datos = new MemoryStream();
-            await http.Request.Body.CopyToAsync(datos);
-            trazasExportadas.Enqueue(Encoding.UTF8.GetString(datos.ToArray()));
-            http.Response.ContentType = "application/grpc";
-            await http.Response.Body.WriteAsync(new byte[5]);
-            http.Response.AppendTrailer("grpc-status", "0");
-        });
+        colector.MapPost("/opentelemetry.proto.collector.logs.v1.LogsService/Export",
+            (HttpContext http) => RecibirAsync(http, logsExportados));
+        colector.MapPost("/opentelemetry.proto.collector.trace.v1.TraceService/Export",
+            (HttpContext http) => RecibirAsync(http, trazasExportadas));
+        colector.MapPost("/opentelemetry.proto.collector.metrics.v1.MetricsService/Export",
+            (HttpContext http) => RecibirAsync(http, metricasExportadas));
 
         await colector.StartAsync();
         return colector;
@@ -414,6 +464,17 @@ public class PrivacidadTests
     private sealed class PdfFalso(Func<Comprobante, byte[]> generar) : IComprobantePdfService
     {
         public byte[] Generar(Comprobante comprobante) => generar(comprobante);
+    }
+
+    private sealed class ErrorPersistenciaComprobante(string secreto) : SaveChangesInterceptor
+    {
+        public bool Activo { get; set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData evento, InterceptionResult<int> resultado, CancellationToken ct = default) =>
+            Activo && evento.Context!.ChangeTracker.Entries<Comprobante>().Any(e => e.State == EntityState.Modified)
+                ? throw new InvalidOperationException($"fallo db: {secreto}")
+                : base.SavingChangesAsync(evento, resultado, ct);
     }
 
     private sealed class ApiConObservabilidadDocumentos : ApiDePrueba
@@ -425,7 +486,9 @@ public class PrivacidadTests
         {
             _capturaSpans = capturaSpans;
             Con("Observabilidad:Habilitada", "true")
-                .Con("OTEL_EXPORTER_OTLP_ENDPOINT", endpointOtlp);
+                .Con("OTEL_EXPORTER_OTLP_ENDPOINT", endpointOtlp)
+                .Con($"Logging:OpenTelemetry:LogLevel:{typeof(DocumentosController).FullName}", "Trace")
+                .Con($"Logging:OpenTelemetry:LogLevel:{typeof(ServicioComprobantes).FullName}", "Trace");
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
