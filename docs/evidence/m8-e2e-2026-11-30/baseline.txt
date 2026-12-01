@@ -1,0 +1,2043 @@
+PASSIVE SANITIZED COPY, NOT A NEW EXECUTION
+Tested implementation: 7cc1fd62d0eab15a4e981df4aa44e248178b76ec
+Original: odd/tasks/e7-baseline-20261130T030346Z.log
+Transformations: terminal controls removed; LF normalized; private host paths, real email contacts, credentials and sensitive environment values redacted. Synthetic .test/.invalid addresses and correlation IDs retained. Raw evidence unmodified.
+--- ORIGINAL OBSERVED OUTPUT (SANITIZED) ---
+UTC start: 20261130T030346Z
+Purpose: unchanged E7 ORIGINAL baseline only; no mutation proof.
+Sanitization: test passwords and authentication tokens removed before persistence.
+COMMAND: git rev-parse HEAD
+7cc1fd62d0eab15a4e981df4aa44e248178b76ec
+
+
+EXIT: 0; elapsed_seconds=0.07
+COMMAND: git diff HEAD --exit-code -- e2e src Dockerfile .github/workflows/ci.yml
+
+
+EXIT: 0; elapsed_seconds=0.07
+COMMAND: node --check e2e/run.mjs
+
+
+EXIT: 0; elapsed_seconds=0.08
+COMMAND: docker compose --project-name m8-e2e-local --env-file e2e/compose.env -f e2e/docker-compose.yml config --quiet
+
+
+EXIT: 0; elapsed_seconds=0.29
+Safety: no pre-existing project resources; internal network; no published ports; local fresh databases; local Mailpit SMTP and OIDC; synthetic UUID/example.test data.
+COMMAND: docker compose --project-name m8-e2e-local --env-file e2e/compose.env -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from e2e
+#1 [internal] load local bake definitions
+#1 reading from stdin 653B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 756B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for mcr.microsoft.com/dotnet/aspnet:8.0
+#3 ...
+
+#4 [internal] load metadata for mcr.microsoft.com/dotnet/sdk:8.0
+#4 DONE 1.5s
+
+#3 [internal] load metadata for mcr.microsoft.com/dotnet/aspnet:8.0
+#3 DONE 1.6s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.1s
+
+#6 [internal] load build context
+#6 DONE 0.0s
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 resolve mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5 0.1s done
+#7 DONE 0.1s
+
+#8 [runtime 1/3] FROM mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
+#8 resolve mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
+#8 resolve mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520 0.1s done
+#8 DONE 0.7s
+
+#6 [internal] load build context
+#6 transferring context: 344.82kB 0.7s done
+#6 DONE 0.9s
+
+#8 [runtime 1/3] FROM mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 0B / 11.46MB 0.2s
+#8 sha256:0d099b7bcd26c8f44b1081014a338185b56ab5250e2198dad6e72b4ee4788c84 0B / 168B 0.2s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 0B / 33.15MB 0.2s
+#8 sha256:f26de69052514f28f47b02cad86c0e05a2955b40ccf54f92c9b5c5babde4cecd 0B / 3.37kB 0.2s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 1.05MB / 11.46MB 0.6s
+#8 sha256:0d099b7bcd26c8f44b1081014a338185b56ab5250e2198dad6e72b4ee4788c84 168B / 168B 0.6s done
+#8 sha256:f26de69052514f28f47b02cad86c0e05a2955b40ccf54f92c9b5c5babde4cecd 3.37kB / 3.37kB 0.6s done
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 2.10MB / 11.46MB 0.7s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 0B / 19.18MB 0.2s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 0B / 28.25MB 0.2s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 4.19MB / 11.46MB 0.9s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 6.29MB / 11.46MB 1.0s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 8.39MB / 11.46MB 1.2s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 9.44MB / 11.46MB 1.3s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 10.49MB / 11.46MB 1.5s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 1.05MB / 19.18MB 0.9s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 2.10MB / 28.25MB 0.9s
+#8 sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 11.46MB / 11.46MB 1.7s done
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 2.10MB / 19.18MB 1.1s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 3.15MB / 19.18MB 1.2s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 4.19MB / 28.25MB 1.2s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 4.19MB / 19.18MB 1.4s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 5.24MB / 19.18MB 1.5s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 6.29MB / 28.25MB 1.5s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 2.10MB / 33.15MB 2.4s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 6.29MB / 19.18MB 1.8s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 7.34MB / 19.18MB 2.3s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 8.39MB / 28.25MB 2.3s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 8.39MB / 19.18MB 2.6s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 9.44MB / 19.18MB 2.7s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 10.49MB / 28.25MB 2.9s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 4.19MB / 33.15MB 3.6s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 10.49MB / 19.18MB 3.0s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 11.53MB / 19.18MB 3.2s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 12.58MB / 28.25MB 3.2s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 12.58MB / 19.18MB 3.6s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 14.68MB / 28.25MB 3.6s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 13.63MB / 19.18MB 3.8s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 6.29MB / 33.15MB 4.6s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 14.68MB / 19.18MB 4.1s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 16.78MB / 28.25MB 4.1s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 15.73MB / 19.18MB 4.2s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 16.78MB / 19.18MB 4.4s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 17.83MB / 19.18MB 4.7s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 18.87MB / 28.25MB 4.7s
+#8 sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 19.18MB / 19.18MB 4.8s done
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 8.39MB / 33.15MB 5.6s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 20.97MB / 28.25MB 5.0s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 23.07MB / 28.25MB 5.4s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 25.17MB / 28.25MB 5.7s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 10.49MB / 33.15MB 6.4s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 27.26MB / 28.25MB 6.2s
+#8 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 28.25MB / 28.25MB 6.2s done
+#8 extracting sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 12.58MB / 33.15MB 7.2s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 14.68MB / 33.15MB 8.1s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 16.78MB / 33.15MB 9.0s
+#8 extracting sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 2.1s done
+#8 extracting sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805
+#8 ...
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 sha256:d43dbee8fa15d93659e0d866836b69857ecdcc726f9481eacf1fee88441013bc 17.45MB / 17.45MB 4.5s done
+#7 sha256:4e3c5ad781837cec17fc44f52d91c735bd8345a7abfa23934c78e8ebdcced04d 2.75kB / 2.75kB 0.5s done
+#7 sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069 14.68MB / 17.68MB 3.2s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 12.58MB / 182.55MB 3.0s
+#7 sha256:bb3a6672c10a787fdb511babd8d3ca0aadf83d31d662047cb5e118f09b4be9a1 6.29MB / 31.91MB 2.3s
+#7 sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069 15.73MB / 17.68MB 3.3s
+#7 sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069 16.78MB / 17.68MB 3.5s
+#7 sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069 17.68MB / 17.68MB 3.7s done
+#7 sha256:bb3a6672c10a787fdb511babd8d3ca0aadf83d31d662047cb5e118f09b4be9a1 8.39MB / 31.91MB 2.7s
+#7 ...
+
+#8 [runtime 1/3] FROM mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 18.53MB / 33.15MB 9.7s
+#8 extracting sha256:1686d64e92be3fdfbb742b8868cbbd0fb103a5afed4f4f3d369b97c65de8f805 0.8s done
+#8 extracting sha256:f26de69052514f28f47b02cad86c0e05a2955b40ccf54f92c9b5c5babde4cecd 0.0s done
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 20.97MB / 33.15MB 10.6s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 23.07MB / 33.15MB 11.4s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 25.17MB / 33.15MB 12.0s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 27.26MB / 33.15MB 12.7s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 29.36MB / 33.15MB 13.5s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 31.46MB / 33.15MB 14.1s
+#8 sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 33.15MB / 33.15MB 14.5s done
+#8 extracting sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f
+#8 extracting sha256:b7f13f868967b3114809277e7f3b231178346cd20361e83bc321791419e32a9f 1.2s done
+#8 extracting sha256:0d099b7bcd26c8f44b1081014a338185b56ab5250e2198dad6e72b4ee4788c84 0.1s done
+#8 DONE 16.6s
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 74.45MB / 182.55MB 9.6s
+#7 sha256:bb3a6672c10a787fdb511babd8d3ca0aadf83d31d662047cb5e118f09b4be9a1 31.91MB / 31.91MB 5.9s done
+#7 ...
+
+#8 [runtime 1/3] FROM mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
+#8 extracting sha256:3dbd850ecee8cd370064dda536d7705d29666852c322ccfc7bbc1e6876b56f31 0.4s done
+#8 DONE 16.9s
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 83.89MB / 182.55MB 10.2s
+#7 extracting sha256:bb3a6672c10a787fdb511babd8d3ca0aadf83d31d662047cb5e118f09b4be9a1
+#7 ...
+
+#9 [runtime 2/3] WORKDIR /app
+#9 DONE 2.4s
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 111.15MB / 182.55MB 12.6s
+#7 extracting sha256:bb3a6672c10a787fdb511babd8d3ca0aadf83d31d662047cb5e118f09b4be9a1 2.2s done
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 122.68MB / 182.55MB 13.4s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 132.12MB / 182.55MB 14.3s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 141.56MB / 182.55MB 14.9s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 150.99MB / 182.55MB 15.5s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 161.48MB / 182.55MB 16.1s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 171.97MB / 182.55MB 16.8s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 181.40MB / 182.55MB 17.4s
+#7 sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 182.55MB / 182.55MB 17.7s done
+#7 extracting sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698
+#7 extracting sha256:760fc116676481682ba391e2bab0deff494614e43a8f24197c4f025068ddb698 5.7s done
+#7 DONE 30.2s
+
+#7 [build 1/7] FROM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5
+#7 extracting sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069
+#7 extracting sha256:1eff008c0f274151c9e686438096182bf9908d0dd37aa9584e35a8e670e95069 0.2s done
+#7 extracting sha256:4e3c5ad781837cec17fc44f52d91c735bd8345a7abfa23934c78e8ebdcced04d
+#7 extracting sha256:4e3c5ad781837cec17fc44f52d91c735bd8345a7abfa23934c78e8ebdcced04d 0.1s done
+#7 extracting sha256:d43dbee8fa15d93659e0d866836b69857ecdcc726f9481eacf1fee88441013bc
+#7 extracting sha256:d43dbee8fa15d93659e0d866836b69857ecdcc726f9481eacf1fee88441013bc 0.5s done
+#7 DONE 31.0s
+
+#10 [build 2/7] WORKDIR /app
+#10 DONE 1.3s
+
+#11 [build 3/7] COPY src/M8.Notificaciones.Api/*.csproj src/M8.Notificaciones.Api/
+#11 DONE 0.1s
+
+#12 [build 4/7] RUN dotnet restore src/M8.Notificaciones.Api/M8.Notificaciones.Api.csproj
+#12 2.118   Determining projects to restore...
+#12 20.93   Restored /app/src/M8.Notificaciones.Api/M8.Notificaciones.Api.csproj (in 17.7 sec).
+#12 DONE 21.7s
+
+#13 [build 5/7] COPY src/M8.Notificaciones.Api/ src/M8.Notificaciones.Api/
+#13 DONE 0.3s
+
+#14 [build 6/7] WORKDIR /app/src/M8.Notificaciones.Api
+#14 DONE 0.2s
+
+#15 [build 7/7] RUN dotnet publish -c Release -o /app/out
+#15 2.245   Determining projects to restore...
+#15 3.436   All projects are up-to-date for restore.
+#15 11.71   M8.Notificaciones.Api -> /app/src/M8.Notificaciones.Api/bin/Release/net8.0/M8.Notificaciones.Api.dll
+#15 12.32   M8.Notificaciones.Api -> /app/out/
+#15 DONE 12.6s
+
+#16 [runtime 3/3] COPY --from=build /app/out .
+#16 DONE 0.7s
+
+#17 exporting to image
+#17 exporting layers
+#17 exporting layers 6.6s done
+#17 exporting manifest sha256:2e444db074a60af406bb332a81c4e8b60d41dfb8fbeb2fcf361420afaf2106d1 0.1s done
+#17 exporting config sha256:9aac46ee9170ba5b893ed3c346bb540247710b9254c04a3906687acb2739ffe1 0.1s done
+#17 exporting attestation manifest sha256:c878bc824681d44899cb88f5c0d8c5f3f751c836153c8d96caec9a572b02495e 0.1s done
+#17 exporting manifest list sha256:bf10cd4cdab119679fc2bdff3a6d572018edc0e9455c8f126d58e219ac4530a4
+#17 exporting manifest list sha256:bf10cd4cdab119679fc2bdff3a6d572018edc0e9455c8f126d58e219ac4530a4 0.0s done
+#17 naming to docker.io/library/m8-e2e-local-m8:latest done
+#17 unpacking to docker.io/library/m8-e2e-local-m8:latest
+#17 unpacking to docker.io/library/m8-e2e-local-m8:latest 1.1s done
+#17 DONE 8.2s
+
+#18 resolving provenance for metadata file
+#18 DONE 0.1s
+Attaching to e2e-1, m8-1, mailpit-1, postgres-1, rabbitmq-1, redis-1
+mailpit-1  | time="2026/11/30 03:05:41" level=info msg="[smtpd] starting on [::]:1025 (no encryption)"
+mailpit-1  | time="2026/11/30 03:05:41" level=info msg="[http] starting on [::]:8025"
+mailpit-1  | time="2026/11/30 03:05:41" level=info msg="[http] accessible via http://localhost:8025/"
+redis-1    | 1:C 30 Nov 2026 03:05:41.324 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1    | 1:C 30 Nov 2026 03:05:41.324 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+redis-1    | 1:C 30 Nov 2026 03:05:41.324 # Warning: no config file specified, using the default config. In order to specify a config file use redis-server /path/to/redis.conf
+redis-1    | 1:M 30 Nov 2026 03:05:41.325 * monotonic clock: POSIX clock_gettime
+redis-1    | 1:M 30 Nov 2026 03:05:41.330 * Running mode=standalone, port=6379.
+redis-1    | 1:M 30 Nov 2026 03:05:41.332 * Server initialized
+redis-1    | 1:M 30 Nov 2026 03:05:41.334 * Ready to accept connections tcp
+postgres-1  | The files belonging to this database system will be owned by user "postgres".
+postgres-1  | This user must also own the server process.
+postgres-1  |
+postgres-1  | The database cluster will be initialized with locale "en_US.utf8".
+postgres-1  | The default database encoding has accordingly been set to "UTF8".
+postgres-1  | The default text search configuration will be set to "english".
+postgres-1  |
+postgres-1  | Data page checksums are disabled.
+postgres-1  |
+postgres-1  | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+postgres-1  | creating subdirectories ... ok
+postgres-1  | selecting dynamic shared memory implementation ... posix
+postgres-1  | selecting default max_connections ... 100
+postgres-1  | selecting default shared_buffers ... 128MB
+postgres-1  | selecting default time zone ... UTC
+postgres-1  | creating configuration files ... ok
+postgres-1  | running bootstrap script ... ok
+postgres-1  | performing post-bootstrap initialization ... ok
+postgres-1  | syncing data to disk ... ok
+postgres-1  |
+postgres-1  |
+postgres-1  | Success. You can now start the database server using:
+postgres-1  |
+postgres-1  |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+postgres-1  |
+postgres-1  | waiting for server to start....2026-11-30 03:05:44.929 UTC [47] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+postgres-1  | 2026-11-30 03:05:44.940 UTC [47] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-11-30 03:05:44.963 UTC [50] LOG:  database system was shut down at 2026-11-30 03:05:43 UTC
+postgres-1  | 2026-11-30 03:05:44.977 UTC [47] LOG:  database system is ready to accept connections
+postgres-1  |  done
+postgres-1  | server started
+postgres-1  | CREATE DATABASE
+postgres-1  |
+postgres-1  |
+postgres-1  | /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+postgres-1  |
+postgres-1  | waiting for server to shut down...2026-11-30 03:05:45.254 UTC [47] LOG:  received fast shutdown request
+postgres-1  | .2026-11-30 03:05:45.266 UTC [47] LOG:  aborting any active transactions
+postgres-1  | 2026-11-30 03:05:45.275 UTC [47] LOG:  background worker "logical replication launcher" (PID 53) exited with exit code 1
+postgres-1  | 2026-11-30 03:05:45.275 UTC [48] LOG:  shutting down
+postgres-1  | 2026-11-30 03:05:45.307 UTC [48] LOG:  checkpoint starting: shutdown immediate
+postgres-1  | 2026-11-30 03:05:46.102 UTC [48] LOG:  checkpoint complete: wrote 935 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.474 s, total=0.827 s; sync files=301, longest=0.012 s, average=0.002 s; distance=4355 kB, estimate=4355 kB; lsn=0/1949CE0, redo lsn=0/1949CE0
+postgres-1  | 2026-11-30 03:05:46.115 UTC [47] LOG:  database system is shut down
+postgres-1  |  done
+postgres-1  | server stopped
+postgres-1  |
+postgres-1  | PostgreSQL init process complete; ready for start up.
+postgres-1  |
+m8-1        | info: Program[0]
+m8-1        |       Verificando y aplicando migraciones pendientes de PostgreSQL...
+m8-1        | info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        |       Applying migration '20260926232420_InitialCreate'.
+m8-1        | info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        |       Applying migration '20261111123130_AgregarViajesEventSourcing'.
+m8-1        | info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        |       Applying migration '20261119000543_NotificacionesTp2'.
+m8-1        | info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        |       Applying migration '20261123152947_SoporteTicketsV1'.
+m8-1        | info: Program[0]
+m8-1        |       Base de datos de M8 sincronizada correctamente.
+m8-1        | warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+m8-1        |       Storing keys in a directory '/root/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+m8-1        | info: M8.Notificaciones.Api.Features.Viajes.Proyecciones.ProyectorHistorialViajes[0]
+m8-1        |       Proyector de historial de viajes iniciado: cada 500 ms, retraso 3000 ms.
+m8-1        | info: M8.Notificaciones.Api.Features.Notificaciones.Envio.DespachadorNotificaciones[0]
+m8-1        |       Despachador de notificaciones iniciado (cada 1000 ms, hasta 3 intentos)
+m8-1        | warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 1 s
+m8-1        | warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+m8-1        |       No XML encryptor configured. Key {754760dc-bb45-4e29-9a7a-697d7652236b} may be persisted to storage in unencrypted form.
+m8-1        | warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]
+m8-1        |       Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://+:8080'.
+m8-1        | info: Microsoft.Hosting.Lifetime[14]
+m8-1        |       Now listening on: http://[::]:8080
+m8-1        | info: Microsoft.Hosting.Lifetime[0]
+m8-1        |       Application started. Press Ctrl+C to shut down.
+m8-1        | info: Microsoft.Hosting.Lifetime[0]
+m8-1        |       Hosting environment: Development
+m8-1        | info: Microsoft.Hosting.Lifetime[0]
+m8-1        |       Content root path: /app
+m8-1        | warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]
+m8-1        |       Failed to determine the https port for redirect.
+m8-1        | warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 2 s
+m8-1        | info: M8.Notificaciones.Api.Features.Documentos.Controllers.DocumentosController[0]
+m8-1        |       Generando token QR para Viaje 598ee28f-36a2-4ef8-b050-792e54bdfa87
+e2e-1       | PASS: QR single use
+rabbitmq-1  | 2026-11-30 03:05:54.762873+00:00 [notice] <0.44.0> Application syslog exited with reason: stopped
+rabbitmq-1  | 2026-11-30 03:05:54.784790+00:00 [notice] <0.254.0> Logging: switching to configured handler(s); following messages may not be visible in this log output
+rabbitmq-1  | 2026-11-30 03:05:54.787357+00:00 [notice] <0.254.0> Logging: configured log handlers are now ACTIVE
+rabbitmq-1  | 2026-11-30 03:05:54.827146+00:00 [info] <0.254.0> ra: starting system quorum_queues
+rabbitmq-1  | 2026-11-30 03:05:54.827521+00:00 [info] <0.254.0> starting Ra system: quorum_queues in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/quorum/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30 03:05:55.104135+00:00 [info] <0.272.0> ra system 'quorum_queues' running pre init for 0 registered servers
+rabbitmq-1  | 2026-11-30 03:05:55.155272+00:00 [info] <0.273.0> ra: meta data store initialised for system quorum_queues. 0 record(s) recovered
+rabbitmq-1  | 2026-11-30 03:05:55.225365+00:00 [notice] <0.278.0> WAL: ra_log_wal init, open tbls: ra_log_open_mem_tables, closed tbls: ra_log_closed_mem_tables
+rabbitmq-1  | 2026-11-30 03:05:55.317426+00:00 [info] <0.254.0> ra: starting system coordination
+rabbitmq-1  | 2026-11-30 03:05:55.317714+00:00 [info] <0.254.0> starting Ra system: coordination in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/coordination/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30 03:05:55.325941+00:00 [info] <0.286.0> ra system 'coordination' running pre init for 0 registered servers
+rabbitmq-1  | 2026-11-30 03:05:55.331315+00:00 [info] <0.287.0> ra: meta data store initialised for system coordination. 0 record(s) recovered
+rabbitmq-1  | 2026-11-30 03:05:55.331838+00:00 [notice] <0.292.0> WAL: ra_coordination_log_wal init, open tbls: ra_coordination_log_open_mem_tables, closed tbls: ra_coordination_log_closed_mem_tables
+rabbitmq-1  | 2026-11-30 03:05:55.351996+00:00 [info] <0.254.0> ra: starting system coordination
+rabbitmq-1  | 2026-11-30 03:05:55.352116+00:00 [info] <0.254.0> starting Ra system: coordination in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/coordination/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30 03:05:55.787541+00:00 [info] <0.254.0> Waiting for Khepri leader for 30000 ms, 9 retries left
+m8-1        | warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 4 s
+rabbitmq-1  | 2026-11-30 03:05:55.821908+00:00 [notice] <0.296.0> RabbitMQ metadata store: candidate -> leader in term: 1 machine version: 1
+rabbitmq-1  | 2026-11-30 03:05:55.859095+00:00 [info] <0.254.0> Khepri leader elected
+rabbitmq-1  | 2026-11-30 03:05:55.859263+00:00 [info] <0.254.0> Waiting for Khepri projections for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>
+rabbitmq-1  | 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Starting RabbitMQ 3.13.7 on Erlang 26.2.5.16 [jit]
+rabbitmq-1  | 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Copyright (c) 2007-2024 Broadcom Inc and/or its subsidiaries
+rabbitmq-1  | 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Licensed under the MPL 2.0. Website: https://rabbitmq.com
+rabbitmq-1  |
+rabbitmq-1  |   ##  ##      RabbitMQ 3.13.7
+rabbitmq-1  |   ##  ##
+rabbitmq-1  |   ##########  Copyright (c) 2007-2024 Broadcom Inc and/or its subsidiaries
+rabbitmq-1  |   ######  ##
+rabbitmq-1  |   ##########  Licensed under the MPL 2.0. Website: https://rabbitmq.com
+rabbitmq-1  |
+rabbitmq-1  |   Erlang:      26.2.5.16 [jit]
+rabbitmq-1  |   TLS Library: OpenSSL - OpenSSL 3.1.8 11 Feb 2025
+rabbitmq-1  |   Release series support status: see https://www.rabbitmq.com/release-information
+rabbitmq-1  |
+rabbitmq-1  |   Doc guides:  https://www.rabbitmq.com/docs
+rabbitmq-1  |   Support:     https://www.rabbitmq.com/docs/contact
+rabbitmq-1  |   Tutorials:   https://www.rabbitmq.com/tutorials
+rabbitmq-1  |   Monitoring:  https://www.rabbitmq.com/docs/monitoring
+rabbitmq-1  |   Upgrading:   https://www.rabbitmq.com/docs/upgrade
+rabbitmq-1  |
+rabbitmq-1  |   Logs: <stdout>
+rabbitmq-1  |
+rabbitmq-1  |   Config file(s): /etc/rabbitmq/conf.d/10-defaults.conf
+rabbitmq-1  |
+rabbitmq-1  |   Starting broker...2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  node           : rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  home dir       : /var/lib/rabbitmq
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  config file(s) : /etc/rabbitmq/conf.d/10-defaults.conf
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  cookie hash    : [REDACTED]
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  log(s)         : <stdout>
+rabbitmq-1  | 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  data dir       : /var/lib/rabbitmq/mnesia/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30 03:05:58.393151+00:00 [info] <0.254.0> Running boot step pre_boot defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.393232+00:00 [info] <0.254.0> Running boot step rabbit_global_counters defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.394549+00:00 [info] <0.254.0> Running boot step rabbit_osiris_metrics defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.394717+00:00 [info] <0.254.0> Running boot step rabbit_core_metrics defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.396343+00:00 [info] <0.254.0> Running boot step rabbit_alarm defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.428780+00:00 [info] <0.333.0> Memory high watermark set to 7926 MiB (8311935795 bytes) of 19817 MiB (20779839488 bytes) total
+rabbitmq-1  | 2026-11-30 03:05:58.438146+00:00 [info] <0.335.0> Enabling free disk space monitoring (disk free space: 931362115584, total memory: 20779839488)
+rabbitmq-1  | 2026-11-30 03:05:58.438549+00:00 [info] <0.335.0> Disk free limit set to 50MB
+rabbitmq-1  | 2026-11-30 03:05:58.444134+00:00 [info] <0.254.0> Running boot step code_server_cache defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.444367+00:00 [info] <0.254.0> Running boot step file_handle_cache defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.471933+00:00 [info] <0.338.0> Limiting to approx 1048479 file handles (943629 sockets)
+rabbitmq-1  | 2026-11-30 03:05:58.472523+00:00 [info] <0.339.0> FHC read buffering: OFF
+rabbitmq-1  | 2026-11-30 03:05:58.472745+00:00 [info] <0.339.0> FHC write buffering: ON
+rabbitmq-1  | 2026-11-30 03:05:58.474767+00:00 [info] <0.254.0> Running boot step worker_pool defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.475134+00:00 [info] <0.319.0> Will use 12 processes for default worker pool
+rabbitmq-1  | 2026-11-30 03:05:58.475688+00:00 [info] <0.319.0> Starting worker pool 'worker_pool' with 12 processes in it
+rabbitmq-1  | 2026-11-30 03:05:58.478523+00:00 [info] <0.254.0> Running boot step database defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:05:58.481027+00:00 [info] <0.254.0> Peer discovery: configured backend: rabbit_peer_discovery_classic_config
+rabbitmq-1  | 2026-11-30 03:05:58.485310+00:00 [notice] <0.320.0> Feature flags: attempt to enable `detailed_queues_endpoint`...
+rabbitmq-1  | 2026-11-30 03:05:58.633947+00:00 [notice] <0.320.0> Feature flags: `detailed_queues_endpoint` enabled
+rabbitmq-1  | 2026-11-30 03:05:58.634345+00:00 [notice] <0.320.0> Feature flags: attempt to enable `quorum_queue_non_voters`...
+rabbitmq-1  | 2026-11-30 03:05:58.761835+00:00 [notice] <0.320.0> Feature flags: `quorum_queue_non_voters` enabled
+rabbitmq-1  | 2026-11-30 03:05:58.762042+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_update_config_command`...
+rabbitmq-1  | 2026-11-30 03:05:58.884126+00:00 [notice] <0.320.0> Feature flags: `stream_update_config_command` enabled
+rabbitmq-1  | 2026-11-30 03:05:58.884320+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_filtering`...
+rabbitmq-1  | 2026-11-30 03:05:59.013845+00:00 [notice] <0.320.0> Feature flags: `stream_filtering` enabled
+rabbitmq-1  | 2026-11-30 03:05:59.014103+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_sac_coordinator_unblock_group`...
+rabbitmq-1  | 2026-11-30 03:05:59.150533+00:00 [notice] <0.320.0> Feature flags: `stream_sac_coordinator_unblock_group` enabled
+rabbitmq-1  | 2026-11-30 03:05:59.150759+00:00 [notice] <0.320.0> Feature flags: attempt to enable `restart_streams`...
+rabbitmq-1  | 2026-11-30 03:05:59.296140+00:00 [notice] <0.320.0> Feature flags: `restart_streams` enabled
+rabbitmq-1  | 2026-11-30 03:05:59.296588+00:00 [notice] <0.320.0> Feature flags: attempt to enable `message_containers`...
+rabbitmq-1  | 2026-11-30 03:05:59.457512+00:00 [notice] <0.320.0> Feature flags: `message_containers` enabled
+rabbitmq-1  | 2026-11-30 03:05:59.457804+00:00 [notice] <0.320.0> Feature flags: attempt to enable `message_containers_deaths_v2`...
+rabbitmq-1  | 2026-11-30 03:05:59.563671+00:00 [notice] <0.320.0> Feature flags: `message_containers_deaths_v2` enabled
+rabbitmq-1  | 2026-11-30 03:05:59.564855+00:00 [info] <0.254.0> DB: virgin node -> run peer discovery
+rabbitmq-1  | 2026-11-30 03:05:59.564958+00:00 [warning] <0.254.0> Classic peer discovery backend: list of nodes does not contain the local node []
+rabbitmq-1  | 2026-11-30 03:05:59.586438+00:00 [notice] <0.44.0> Application mnesia exited with reason: stopped
+m8-1        | warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 8 s
+rabbitmq-1  | 2026-11-30 03:06:00.394232+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30 03:06:00.394560+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30 03:06:00.394859+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30 03:06:00.395059+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30 03:06:00.431180+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30 03:06:00.431571+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30 03:06:00.432134+00:00 [info] <0.254.0> Running boot step tracking_metadata_store defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.432508+00:00 [info] <0.570.0> Setting up a table for connection tracking on this node: tracked_connection
+rabbitmq-1  | 2026-11-30 03:06:00.432693+00:00 [info] <0.570.0> Setting up a table for per-vhost connection counting on this node: tracked_connection_per_vhost
+rabbitmq-1  | 2026-11-30 03:06:00.432974+00:00 [info] <0.570.0> Setting up a table for per-user connection counting on this node: tracked_connection_per_user
+rabbitmq-1  | 2026-11-30 03:06:00.433160+00:00 [info] <0.570.0> Setting up a table for channel tracking on this node: tracked_channel
+rabbitmq-1  | 2026-11-30 03:06:00.433477+00:00 [info] <0.570.0> Setting up a table for channel tracking on this node: tracked_channel_per_user
+rabbitmq-1  | 2026-11-30 03:06:00.433740+00:00 [info] <0.254.0> Running boot step networking_metadata_store defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.433927+00:00 [info] <0.254.0> Running boot step feature_flags defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.434548+00:00 [info] <0.254.0> Running boot step codec_correctness_check defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.434680+00:00 [info] <0.254.0> Running boot step external_infrastructure defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.434913+00:00 [info] <0.254.0> Running boot step rabbit_event defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.435742+00:00 [info] <0.254.0> Running boot step rabbit_registry defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.436106+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_amqplain defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.436543+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_cr_demo defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.436924+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_plain defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.437315+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_direct defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.437476+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_fanout defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.437599+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_headers defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.437911+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_topic defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.438315+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_all defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.438998+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_exactly defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439141+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_nodes defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439246+00:00 [info] <0.254.0> Running boot step rabbit_priority_queue defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439291+00:00 [info] <0.254.0> Priority queues enabled, real BQ is rabbit_variable_queue
+rabbitmq-1  | 2026-11-30 03:06:00.439390+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_client_local defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439614+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_min_masters defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439821+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_random defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.439954+00:00 [info] <0.254.0> Running boot step kernel_ready defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.440010+00:00 [info] <0.254.0> Running boot step rabbit_sysmon_minder defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.440471+00:00 [info] <0.254.0> Running boot step rabbit_epmd_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.445569+00:00 [info] <0.578.0> epmd monitor knows us, inter-node communication (distribution) port: 25672
+rabbitmq-1  | 2026-11-30 03:06:00.445934+00:00 [info] <0.254.0> Running boot step guid_generator defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.459010+00:00 [info] <0.254.0> Running boot step rabbit_node_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.459908+00:00 [info] <0.582.0> Starting rabbit_node_monitor (in ignore mode)
+rabbitmq-1  | 2026-11-30 03:06:00.460323+00:00 [info] <0.254.0> Running boot step delegate_sup defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.463178+00:00 [info] <0.254.0> Running boot step rabbit_memory_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.463516+00:00 [info] <0.254.0> Running boot step rabbit_fifo_dlx_sup defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.463627+00:00 [info] <0.254.0> Running boot step core_initialized defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.463698+00:00 [info] <0.254.0> Running boot step rabbit_channel_tracking_handler defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.463999+00:00 [info] <0.254.0> Running boot step rabbit_connection_tracking_handler defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.464371+00:00 [info] <0.254.0> Running boot step rabbit_definitions_hashing defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.464633+00:00 [info] <0.254.0> Running boot step rabbit_exchange_parameters defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.622443+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_misc defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.623621+00:00 [info] <0.254.0> Running boot step rabbit_policies defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.624210+00:00 [info] <0.254.0> Running boot step rabbit_policy defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.624437+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_validator defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.624554+00:00 [info] <0.254.0> Running boot step rabbit_quorum_memory_manager defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.624633+00:00 [info] <0.254.0> Running boot step rabbit_quorum_queue defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.624749+00:00 [info] <0.254.0> Running boot step rabbit_stream_coordinator defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.625187+00:00 [info] <0.254.0> Running boot step rabbit_vhost_limit defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.625407+00:00 [info] <0.254.0> Running boot step rabbit_federation_parameters defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:00.626051+00:00 [info] <0.254.0> Running boot step rabbit_federation_supervisor defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:00.664361+00:00 [info] <0.254.0> Running boot step rabbit_federation_queue defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:00.664780+00:00 [info] <0.254.0> Running boot step rabbit_federation_upstream_exchange defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:00.664959+00:00 [info] <0.254.0> Running boot step rabbit_mgmt_reset_handler defined by app rabbitmq_management
+rabbitmq-1  | 2026-11-30 03:06:00.665067+00:00 [info] <0.254.0> Running boot step rabbit_mgmt_db_handler defined by app rabbitmq_management_agent
+rabbitmq-1  | 2026-11-30 03:06:00.665301+00:00 [info] <0.254.0> Management plugin: using rates mode 'basic'
+rabbitmq-1  | 2026-11-30 03:06:00.665999+00:00 [info] <0.254.0> Running boot step recovery defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.713557+00:00 [info] <0.254.0> Running boot step empty_db_check defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:00.713686+00:00 [info] <0.254.0> Will seed default virtual host and user...
+rabbitmq-1  | 2026-11-30 03:06:00.713961+00:00 [info] <0.254.0> Adding vhost '/' (description: 'Default virtual host', tags: [])
+rabbitmq-1  | 2026-11-30 03:06:00.913902+00:00 [info] <0.642.0> Making sure data directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L' for vhost '/' exists
+rabbitmq-1  | 2026-11-30 03:06:00.923874+00:00 [info] <0.642.0> Setting segment_entry_count for vhost '/' with 0 queues to '2048'
+rabbitmq-1  | 2026-11-30 03:06:00.998664+00:00 [info] <0.642.0> Starting message stores for vhost '/'
+rabbitmq-1  | 2026-11-30 03:06:01.000102+00:00 [info] <0.651.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_transient": using rabbit_msg_store_ets_index to provide index
+rabbitmq-1  | 2026-11-30 03:06:01.013573+00:00 [info] <0.642.0> Started message store of type transient for vhost '/'
+rabbitmq-1  | 2026-11-30 03:06:01.014659+00:00 [info] <0.655.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent": using rabbit_msg_store_ets_index to provide index
+rabbitmq-1  | 2026-11-30 03:06:01.021554+00:00 [warning] <0.655.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent": rebuilding indices from scratch
+rabbitmq-1  | 2026-11-30 03:06:01.027701+00:00 [info] <0.642.0> Started message store of type persistent for vhost '/'
+rabbitmq-1  | 2026-11-30 03:06:01.028161+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_classic_queue took 101ms
+rabbitmq-1  | 2026-11-30 03:06:01.028348+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_quorum_queue took 0ms
+rabbitmq-1  | 2026-11-30 03:06:01.028481+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_stream_queue took 0ms
+rabbitmq-1  | 2026-11-30 03:06:01.043434+00:00 [info] <0.254.0> Created user 'm8_e2e'
+rabbitmq-1  | 2026-11-30 03:06:01.053600+00:00 [info] <0.254.0> Successfully set user tags for user 'm8_e2e' to [administrator]
+rabbitmq-1  | 2026-11-30 03:06:01.065992+00:00 [info] <0.254.0> Successfully set permissions for user 'm8_e2e' in virtual host '/' to '.*', '.*', '.*'
+rabbitmq-1  | 2026-11-30 03:06:01.066132+00:00 [info] <0.254.0> Running boot step rabbit_observer_cli defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.066363+00:00 [info] <0.254.0> Running boot step rabbit_looking_glass defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.066423+00:00 [info] <0.254.0> Running boot step rabbit_core_metrics_gc defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.066819+00:00 [info] <0.254.0> Running boot step background_gc defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067078+00:00 [info] <0.254.0> Running boot step routing_ready defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067181+00:00 [info] <0.254.0> Running boot step pre_flight defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067249+00:00 [info] <0.254.0> Running boot step notify_cluster defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067380+00:00 [info] <0.254.0> Running boot step networking defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067484+00:00 [info] <0.254.0> Running boot step rabbit_quorum_queue_periodic_membership_reconciliation defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067723+00:00 [info] <0.254.0> Running boot step definition_import_worker_pool defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.067807+00:00 [info] <0.319.0> Starting worker pool 'definition_import_pool' with 12 processes in it
+rabbitmq-1  | 2026-11-30 03:06:01.070727+00:00 [info] <0.254.0> Running boot step cluster_name defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.070918+00:00 [info] <0.254.0> Initialising internal cluster ID to 'rabbitmq-cluster-id-VnmDJx_LGlXciMgQXpULCQ'
+rabbitmq-1  | 2026-11-30 03:06:01.080289+00:00 [info] <0.254.0> Running boot step virtual_host_reconciliation defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.081209+00:00 [info] <0.254.0> Running boot step direct_client defined by app rabbit
+rabbitmq-1  | 2026-11-30 03:06:01.081530+00:00 [info] <0.254.0> Running boot step rabbit_federation_exchange defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:01.081842+00:00 [info] <0.254.0> Running boot step rabbit_management_load_definitions defined by app rabbitmq_management
+rabbitmq-1  | 2026-11-30 03:06:01.082017+00:00 [info] <0.700.0> Resetting node maintenance status
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> Deprecated features: `management_metrics_collection`: Feature `management_metrics_collection` is deprecated.
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> By default, this feature can still be used for now.
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> Its use will not be permitted by default in a future minor RabbitMQ version and the feature will be removed from a future major RabbitMQ version; actual versions to be determined.
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> To continue using this feature when it is not permitted by default, set the following parameter in your configuration:
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0>     "deprecated_features.permit.management_metrics_collection = true"
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> To test RabbitMQ as if the feature was removed, set this in your configuration:
+rabbitmq-1  | 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0>     "deprecated_features.permit.management_metrics_collection = false"
+m8-1        | warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 16 s
+rabbitmq-1  | 2026-11-30 03:06:17.723091+00:00 [info] <0.768.0> Management plugin: HTTP (non-TLS) listener started on port 15672
+rabbitmq-1  | 2026-11-30 03:06:17.723277+00:00 [info] <0.802.0> Statistics database started.
+rabbitmq-1  | 2026-11-30 03:06:17.723387+00:00 [info] <0.801.0> Starting worker pool 'management_worker_pool' with 3 processes in it
+rabbitmq-1  | 2026-11-30 03:06:17.747397+00:00 [info] <0.820.0> Prometheus metrics: HTTP (non-TLS) listener started on port 15692
+rabbitmq-1  | 2026-11-30 03:06:17.747727+00:00 [info] <0.700.0> Ready to start client connection listeners
+rabbitmq-1  | 2026-11-30 03:06:17.753780+00:00 [info] <0.864.0> started TCP listener on [::]:5672
+rabbitmq-1  |  completed with 5 plugins.
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0> Server startup complete; 5 plugins started.
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_prometheus
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_federation
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_management
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_management_agent
+rabbitmq-1  | 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_web_dispatch
+rabbitmq-1  | 2026-11-30 03:06:18.473446+00:00 [info] <0.9.0> Time to start RabbitMQ: 36250 ms
+rabbitmq-1  | 2026-11-30 03:06:23.915074+00:00 [info] <0.887.0> accepting AMQP connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672)
+rabbitmq-1  | 2026-11-30 03:06:23.941475+00:00 [info] <0.887.0> connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672) has a client-provided name: m8-notificaciones
+rabbitmq-1  | 2026-11-30 03:06:23.952834+00:00 [info] <0.887.0> connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672 - m8-notificaciones): user 'm8_e2e' authenticated and granted access to vhost '/'
+rabbitmq-1  | 2026-11-30 03:06:24.083934+00:00 [notice] <0.912.0> queue 'm8.eventos' in vhost '/': candidate -> leader in term: 1 machine version: 3
+rabbitmq-1  | 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> ra: started cluster %2F_m8.eventos with 1 servers
+rabbitmq-1  | 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> 0 servers failed to start: []
+rabbitmq-1  | 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> Leader: {'%2F_m8.eventos',rabbit@875ca960787a}
+m8-1        | info: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        |       Escuchando la cola m8.eventos (exchange movilidad.eventos, claves viaje.#, reserva.#, pago.#, reintegro.#)
+rabbitmq-1  | 2026-11-30 03:06:32.092166+00:00 [warning] <0.988.0> AMQP 0-9-1 client call timeout was 70000 ms, is updated to a safe effective value of 130000 ms
+m8-1        | info: M8.Notificaciones.Api.Features.Eventos.IngestaEventos[0]
+m8-1        |       Evento 2f114890-c115-4657-beee-3c3f34c5aae4 VIAJE_ASIGNADO de M5 recibido por RABBITMQ: 1 notificaciones creadas
+m8-1        | info: M8.Notificaciones.Api.Features.Eventos.ReaccionHistorialViajes[0]
+m8-1        |       Historial de viajes no registrÃ³ el evento 2f114890-c115-4657-beee-3c3f34c5aae4: No se puede asignar un conductor: el viaje no existe (todavÃ­a no se recibiÃ³ VIAJE_SOLICITADO).
+m8-1        | info: M8.Notificaciones.Api.Features.Eventos.IngestaEventos[0]
+m8-1        |       Evento 2f114890-c115-4657-beee-3c3f34c5aae4 repetido (por RABBITMQ): se devuelve la respuesta original
+m8-1        | info: M8.Notificaciones.Api.Features.Notificaciones.Envio.ServicioEnvio[0]
+m8-1        |       NotificaciÃ³n b4acc18b-9d8a-4973-9171-49b417d3aa60 aceptada por el proveedor EMAIL en el intento 1
+e2e-1       | PASS: Duplicate assignment notification
+
+e2e-1 exited with code 0
+m8-1        | info: Microsoft.Hosting.Lifetime[0]
+m8-1        |       Application is shutting down...
+rabbitmq-1  | 2026-11-30 03:06:41.045471+00:00 [info] <0.887.0> closing AMQP connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672 - m8-notificaciones, vhost: '/', user: 'm8_e2e')
+
+m8-1 exited with code 0
+mailpit-1   | [db] got terminated signal, shutting down
+rabbitmq-1  | 2026-11-30 03:06:41.570530+00:00 [notice] <0.64.0> SIGTERM received - shutting down
+rabbitmq-1  | 2026-11-30 03:06:41.570530+00:00 [notice] <0.64.0>
+redis-1     | 1:signal-handler (1796008001) Received SIGTERM scheduling shutdown...
+rabbitmq-1  | 2026-11-30 03:06:41.575539+00:00 [warning] <0.724.0> HTTP listener registry could not find context rabbitmq_prometheus_tls
+rabbitmq-1  | 2026-11-30 03:06:41.596710+00:00 [warning] <0.724.0> HTTP listener registry could not find context rabbitmq_management_tls
+redis-1     | 1:M 30 Nov 2026 03:06:41.597 * User requested shutdown...
+redis-1     | 1:M 30 Nov 2026 03:06:41.597 * Saving the final RDB snapshot before exiting.
+redis-1     | 1:M 30 Nov 2026 03:06:41.620 * DB saved on disk
+redis-1     | 1:M 30 Nov 2026 03:06:41.620 # Redis is now ready to exit, bye bye...
+rabbitmq-1  | 2026-11-30 03:06:41.629278+00:00 [info] <0.864.0> stopped TCP listener on [::]:5672
+rabbitmq-1  | 2026-11-30 03:06:41.634734+00:00 [info] <0.642.0> Virtual host '/' is stopping
+rabbitmq-1  | 2026-11-30 03:06:41.635637+00:00 [info] <0.1081.0> Closing all connections in vhost '/' on node 'rabbit@875ca960787a' because the vhost is stopping
+rabbitmq-1  | 2026-11-30 03:06:41.665727+00:00 [info] <0.655.0> Stopping message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent'
+rabbitmq-1  | 2026-11-30 03:06:41.700561+00:00 [info] <0.655.0> Message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent' is stopped
+rabbitmq-1  | 2026-11-30 03:06:41.701323+00:00 [info] <0.651.0> Stopping message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_transient'
+rabbitmq-1  | 2026-11-30 03:06:41.738352+00:00 [info] <0.651.0> Message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_transient' is stopped
+
+redis-1 exited with code 0
+
+mailpit-1 exited with code 0
+
+postgres-1 exited with code 0
+
+rabbitmq-1 exited with code 137
+
+ Image postgres:16-alpine Pulling
+ Image rabbitmq:3.13-management-alpine Pulling
+ Image node:22-alpine Pulling
+ Image axllent/mailpit:v1.21.8 Pulling
+ 177fffbd7f51 Pulling fs layer 0B
+ 881fc932939e Pulling fs layer 0B
+ 87aaee1f6667 Pulling fs layer 0B
+ e868d1035e50 Pulling fs layer 0B
+ 00c6b2e9f343 Pulling fs layer 0B
+ 38a8310d387e Pulling fs layer 0B
+ 639e1f691d1e Pulling fs layer 0B
+ 9ab46c560811 Pulling fs layer 0B
+ 5541f4a1e9a3 Pulling fs layer 0B
+ 5a8ebb2679b2 Pulling fs layer 0B
+ f7900ae6286e Pulling fs layer 0B
+ 3fdf1da6c087 Pulling fs layer 0B
+ fe0979840307 Pulling fs layer 0B
+ 3c428bdb4834 Pulling fs layer 0B
+ 2d35ebdb57d9 Pulling fs layer 0B
+ 7f4fe0a74327 Pulling fs layer 0B
+ 64a815d19254 Pulling fs layer 0B
+ 177fffbd7f51 Downloading 443B
+ e868d1035e50 Downloading 1.049MB
+ 881fc932939e Downloading 1.049MB
+ 177fffbd7f51 Downloading 443B
+ e868d1035e50 Downloading 1.262MB
+ 64a815d19254 Downloading 193B
+ 7a36a4ed4172 Pulling fs layer 0B
+ 576cb8ef4643 Pulling fs layer 0B
+ 6cedc56424d1 Pulling fs layer 0B
+ 47714f1b82c2 Pulling fs layer 0B
+ 881fc932939e Pulling fs layer 0B
+ 8e5860b895ab Pulling fs layer 0B
+ 59b353deb50e Pulling fs layer 0B
+ b9f6a8f632b2 Pulling fs layer 0B
+ 98e9a0326760 Pulling fs layer 0B
+ cc382d912eb7 Pulling fs layer 0B
+ 881fc932939e Downloading 1.049MB
+ 64a815d19254 Download complete 0B
+ 881fc932939e Downloading 1.049MB
+ 177fffbd7f51 Download complete 0B
+ e868d1035e50 Download complete 0B
+ 881fc932939e Downloading 1.049MB
+ 38a8310d387e Downloading 1.049MB
+ 38a8310d387e Downloading 1.049MB
+ 881fc932939e Downloading 1.049MB
+ 881fc932939e Downloading 1.049MB
+ 881fc932939e Downloading 1.049MB
+ 38a8310d387e Downloading 1.356MB
+ 881fc932939e Downloading 2.097MB
+ 47714f1b82c2 Download complete 0B
+ 881fc932939e Downloading 2.097MB
+ 00c6b2e9f343 Downloading 696.1kB
+ 639e1f691d1e Downloading 1.049MB
+ 38a8310d387e Downloading 2.097MB
+ 00c6b2e9f343 Download complete 0B
+ 639e1f691d1e Downloading 1.049MB
+ 38a8310d387e Downloading 2.097MB
+ 5541f4a1e9a3 Downloading 1.049MB
+ 3fdf1da6c087 Downloading 616B
+ 881fc932939e Downloading 2.097MB
+ 881fc932939e Downloading 2.097MB
+ 881fc932939e Downloading 2.097MB
+ 881fc932939e Downloading 2.097MB
+ 8e5860b895ab Downloading 170B
+ 7a36a4ed4172 Downloading 171B
+ 7a36a4ed4172 Downloading 171B
+ 881fc932939e Downloading 2.097MB
+ 8e5860b895ab Downloading 170B
+ 7a36a4ed4172 Download complete 0B
+ 881fc932939e Downloading 2.097MB
+ 8e5860b895ab Download complete 0B
+ 639e1f691d1e Downloading 1.049MB
+ 38a8310d387e Downloading 2.097MB
+ 639e1f691d1e Downloading 2.097MB
+ 38a8310d387e Downloading 3.146MB
+ 639e1f691d1e Downloading 2.097MB
+ 38a8310d387e Downloading 3.146MB
+ 5541f4a1e9a3 Downloading 1.049MB
+ 5a8ebb2679b2 Downloading 109B
+ 3fdf1da6c087 Downloading 616B
+ 3c428bdb4834 Downloading 830B
+ 5541f4a1e9a3 Downloading 1.049MB
+ 5a8ebb2679b2 Downloading 109B
+ 3fdf1da6c087 Downloading 616B
+ 3c428bdb4834 Downloading 830B
+ 5541f4a1e9a3 Downloading 1.049MB
+ 5a8ebb2679b2 Download complete 0B
+ 3fdf1da6c087 Download complete 0B
+ 3c428bdb4834 Download complete 0B
+ 639e1f691d1e Downloading 2.097MB
+ 38a8310d387e Downloading 3.644MB
+ 881fc932939e Downloading 2.097MB
+ 881fc932939e Downloading 2.097MB
+ 881fc932939e Downloading 2.097MB
+ bf6e4951a281 Download complete 0B
+ cc382d912eb7 Downloading 116B
+ b9f6a8f632b2 Downloading 6.104kB
+ 881fc932939e Downloading 2.097MB
+ 38a8310d387e Download complete 0B
+ 639e1f691d1e Downloading 2.097MB
+ 6cedc56424d1 Downloading 994B
+ 881fc932939e Downloading 3.146MB
+ cc382d912eb7 Download complete 0B
+ b9f6a8f632b2 Download complete 0B
+ 38a8310d387e Extracting 1B
+ 639e1f691d1e Downloading 2.327MB
+ 5541f4a1e9a3 Downloading 1.049MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 5541f4a1e9a3 Downloading 2.097MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 5541f4a1e9a3 Downloading 2.374MB
+ 38a8310d387e Extracting 1B
+ 881fc932939e Downloading 3.146MB
+ 881fc932939e Downloading 3.146MB
+ 639e1f691d1e Downloading 3.146MB
+ 38a8310d387e Extracting 1B
+ 639e1f691d1e Downloading 3.146MB
+ 38a8310d387e Extracting 1B
+ 6cedc56424d1 Download complete 0B
+ 881fc932939e Downloading 3.146MB
+ 98e9a0326760 Download complete 0B
+ 881fc932939e Downloading 3.146MB
+ 881fc932939e Downloading 3.146MB
+ f7900ae6286e Downloading 1.049MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ f7900ae6286e Downloading 1.049MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 5541f4a1e9a3 Download complete 0B
+ 9ab46c560811 Downloading 1.049MB
+ 87aaee1f6667 Downloading 1.049MB
+ 881fc932939e Downloading 3.146MB
+ 87aaee1f6667 Downloading 1.049MB
+ 881fc932939e Downloading 3.146MB
+ 87aaee1f6667 Downloading 1.049MB
+ 881fc932939e Downloading 3.146MB
+ 639e1f691d1e Downloading 3.146MB
+ 463e8fda8d5f Downloading 9.768kB
+ 38a8310d387e Extracting 1B
+ 639e1f691d1e Downloading 3.146MB
+ 38a8310d387e Extracting 1B
+ 63aa2505d58f Downloading 10.9kB
+ 9ab46c560811 Downloading 1.049MB
+ f7900ae6286e Downloading 1.049MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 63aa2505d58f Downloading 10.9kB
+ 9ab46c560811 Downloading 1.049MB
+ f7900ae6286e Downloading 1.049MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 7f4fe0a74327 Downloading 1.049MB
+ 639e1f691d1e Downloading 4.194MB
+ 463e8fda8d5f Download complete 0B
+ 881fc932939e Downloading 3.146MB
+ 881fc932939e Downloading 3.146MB
+ 59b353deb50e Downloading 901.1kB
+ 38a8310d387e Pull complete 0B
+ f7900ae6286e Downloading 2.097MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 7f4fe0a74327 Downloading 1.049MB
+ 63aa2505d58f Download complete 0B
+ fe0979840307 Downloading 1.049MB
+ 9ab46c560811 Downloading 1.978MB
+ 881fc932939e Downloading 3.854MB
+ 59b353deb50e Download complete 0B
+ fe0979840307 Downloading 1.049MB
+ 9ab46c560811 Downloading 2.097MB
+ f7900ae6286e Downloading 2.097MB
+ 2d35ebdb57d9 Downloading 1.049MB
+ 7f4fe0a74327 Downloading 1.049MB
+ 639e1f691d1e Downloading 4.194MB
+ 87aaee1f6667 Downloading 1.049MB
+ 468bdce65ff1 Downloading 367.4kB
+ 881fc932939e Downloading 3.146MB
+ 87aaee1f6667 Downloading 1.049MB
+ 468bdce65ff1 Download complete 0B
+ 881fc932939e Downloading 3.146MB
+ 87aaee1f6667 Downloading 1.049MB
+ 881fc932939e Download complete 0B
+ 639e1f691d1e Downloading 4.194MB
+ 9ab46c560811 Downloading 2.097MB
+ f7900ae6286e Downloading 2.097MB
+ 2d35ebdb57d9 Downloading 2.097MB
+ 7f4fe0a74327 Downloading 1.049MB
+ fe0979840307 Downloading 1.049MB
+ 87aaee1f6667 Downloading 2.097MB
+ 881fc932939e Download complete 0B
+ 881fc932939e Extracting 1B
+ 9ab46c560811 Downloading 2.097MB
+ f7900ae6286e Downloading 2.097MB
+ 2d35ebdb57d9 Downloading 2.097MB
+ 7f4fe0a74327 Downloading 1.049MB
+ fe0979840307 Downloading 2.097MB
+ 639e1f691d1e Downloading 4.194MB
+ 639e1f691d1e Downloading 4.194MB
+ 881fc932939e Extracting 1B
+ 02682a6b40e8 Download complete 0B
+ 881fc932939e Extracting 1B
+ 639e1f691d1e Downloading 4.194MB
+ 87aaee1f6667 Downloading 2.097MB
+ 881fc932939e Extracting 1B
+ 87aaee1f6667 Downloading 2.097MB
+ 881fc932939e Extracting 1B
+ 87aaee1f6667 Downloading 3.146MB
+ 881fc932939e Pull complete 0B
+ 881fc932939e Extracting 1B
+ 87aaee1f6667 Downloading 3.146MB
+ 639e1f691d1e Downloading 4.194MB
+ 9ab46c560811 Downloading 3.146MB
+ f7900ae6286e Downloading 3.146MB
+ 2d35ebdb57d9 Downloading 2.097MB
+ 7f4fe0a74327 Downloading 2.097MB
+ fe0979840307 Downloading 2.097MB
+ fe0979840307 Downloading 2.097MB
+ 9ab46c560811 Downloading 3.146MB
+ f7900ae6286e Downloading 3.146MB
+ 2d35ebdb57d9 Downloading 2.097MB
+ 7f4fe0a74327 Downloading 2.097MB
+ fe0979840307 Downloading 2.097MB
+ 9ab46c560811 Downloading 3.146MB
+ f7900ae6286e Downloading 3.146MB
+ 2d35ebdb57d9 Downloading 3.146MB
+ 7f4fe0a74327 Downloading 2.097MB
+ 881fc932939e Extracting 1B
+ dada3b93fb98 Download complete 0B
+ 639e1f691d1e Downloading 5.243MB
+ 639e1f691d1e Downloading 5.243MB
+ 87aaee1f6667 Downloading 3.146MB
+ 87aaee1f6667 Downloading 3.146MB
+ 881fc932939e Extracting 1B
+ 576cb8ef4643 Downloading 1.049MB
+ 639e1f691d1e Downloading 5.243MB
+ 87aaee1f6667 Downloading 4.194MB
+ 87aaee1f6667 Downloading 4.194MB
+ 639e1f691d1e Downloading 5.243MB
+ 9ab46c560811 Downloading 3.146MB
+ f7900ae6286e Downloading 3.146MB
+ 2d35ebdb57d9 Downloading 3.146MB
+ 7f4fe0a74327 Downloading 2.097MB
+ fe0979840307 Downloading 3.146MB
+ f7900ae6286e Downloading 4.194MB
+ 2d35ebdb57d9 Downloading 3.802MB
+ 7f4fe0a74327 Downloading 3.146MB
+ fe0979840307 Downloading 3.146MB
+ 9ab46c560811 Downloading 4.194MB
+ fe0979840307 Downloading 3.146MB
+ 9ab46c560811 Downloading 4.194MB
+ f7900ae6286e Downloading 4.194MB
+ 2d35ebdb57d9 Download complete 0B
+ 7f4fe0a74327 Downloading 3.146MB
+ 2d35ebdb57d9 Extracting 1B
+ 9ab46c560811 Downloading 4.194MB
+ f7900ae6286e Downloading 4.194MB
+ 7f4fe0a74327 Downloading 3.146MB
+ fe0979840307 Downloading 3.146MB
+ 639e1f691d1e Downloading 5.243MB
+ 87aaee1f6667 Downloading 4.194MB
+ 2d35ebdb57d9 Extracting 1B
+ 9ab46c560811 Downloading 4.194MB
+ f7900ae6286e Downloading 4.194MB
+ 7f4fe0a74327 Downloading 3.146MB
+ fe0979840307 Downloading 4.194MB
+ 881fc932939e Extracting 1B
+ 576cb8ef4643 Downloading 1.049MB
+ 881fc932939e Extracting 1B
+ 576cb8ef4643 Downloading 1.049MB
+ 2d35ebdb57d9 Extracting 1B
+ 881fc932939e Extracting 1B
+ 576cb8ef4643 Downloading 1.049MB
+ 9ab46c560811 Downloading 5.243MB
+ f7900ae6286e Downloading 5.243MB
+ 7f4fe0a74327 Downloading 3.146MB
+ 1fd50e0483ed Downloading 1.049MB
+ fe0979840307 Downloading 4.194MB
+ 87aaee1f6667 Downloading 4.194MB
+ 639e1f691d1e Downloading 5.243MB
+ 639e1f691d1e Downloading 5.243MB
+ 87aaee1f6667 Downloading 5.243MB
+ 87aaee1f6667 Downloading 5.243MB
+ 639e1f691d1e Downloading 5.243MB
+ 2d35ebdb57d9 Extracting 1B
+ 7f4fe0a74327 Downloading 3.146MB
+ fe0979840307 Downloading 4.194MB
+ 9ab46c560811 Downloading 5.243MB
+ f7900ae6286e Downloading 5.243MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 2.097MB
+ 87aaee1f6667 Downloading 5.243MB
+ 639e1f691d1e Downloading 5.243MB
+ 2d35ebdb57d9 Pull complete 0B
+ 1fd50e0483ed Download complete 0B
+ fe0979840307 Downloading 5.243MB
+ 9ab46c560811 Downloading 5.243MB
+ f7900ae6286e Downloading 6.291MB
+ 7f4fe0a74327 Downloading 3.146MB
+ f7900ae6286e Downloading 6.291MB
+ 7f4fe0a74327 Downloading 4.194MB
+ fe0979840307 Downloading 5.243MB
+ 9ab46c560811 Downloading 6.291MB
+ 87aaee1f6667 Downloading 5.243MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 2.097MB
+ 639e1f691d1e Downloading 5.243MB
+ 9ab46c560811 Downloading 6.291MB
+ f7900ae6286e Downloading 6.291MB
+ 7f4fe0a74327 Downloading 4.194MB
+ fe0979840307 Downloading 5.243MB
+ 87aaee1f6667 Downloading 6.291MB
+ 639e1f691d1e Downloading 5.243MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 2.097MB
+ 87aaee1f6667 Downloading 6.291MB
+ 639e1f691d1e Downloading 6.291MB
+ 9ab46c560811 Downloading 6.291MB
+ f7900ae6286e Downloading 6.291MB
+ 7f4fe0a74327 Downloading 4.194MB
+ fe0979840307 Downloading 5.243MB
+ 639e1f691d1e Downloading 6.291MB
+ 87aaee1f6667 Downloading 6.291MB
+ 9ab46c560811 Downloading 6.291MB
+ f7900ae6286e Downloading 7.34MB
+ 7f4fe0a74327 Downloading 4.194MB
+ fe0979840307 Downloading 6.291MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 3.146MB
+ 87aaee1f6667 Downloading 6.291MB
+ 639e1f691d1e Downloading 6.291MB
+ 9ab46c560811 Downloading 7.34MB
+ f7900ae6286e Downloading 7.34MB
+ 7f4fe0a74327 Downloading 4.194MB
+ fe0979840307 Downloading 6.291MB
+ 87aaee1f6667 Downloading 6.291MB
+ 639e1f691d1e Downloading 6.291MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 3.146MB
+ 9ab46c560811 Downloading 7.34MB
+ f7900ae6286e Downloading 7.352MB
+ 7f4fe0a74327 Downloading 5.243MB
+ fe0979840307 Downloading 6.291MB
+ 639e1f691d1e Downloading 6.291MB
+ 87aaee1f6667 Downloading 7.34MB
+ 9ab46c560811 Downloading 7.34MB
+ f7900ae6286e Downloading 8.389MB
+ 7f4fe0a74327 Downloading 5.243MB
+ fe0979840307 Downloading 6.291MB
+ 881fc932939e Extracting 2B
+ 576cb8ef4643 Downloading 3.146MB
+ fe0979840307 Downloading 7.34MB
+ 9ab46c560811 Downloading 7.34MB
+ f7900ae6286e Downloading 8.389MB
+ 7f4fe0a74327 Downloading 5.243MB
+ 639e1f691d1e Downloading 6.291MB
+ 639e1f691d1e Downloading 6.291MB
+ fe0979840307 Download complete 0B
+ 9ab46c560811 Downloading 8.389MB
+ f7900ae6286e Downloading 8.389MB
+ 7f4fe0a74327 Downloading 6.291MB
+ 87aaee1f6667 Downloading 7.34MB
+ 87aaee1f6667 Downloading 7.34MB
+ 639e1f691d1e Downloading 7.34MB
+ 576cb8ef4643 Downloading 4.194MB
+ 7f4fe0a74327 Downloading 6.291MB
+ 9ab46c560811 Downloading 8.389MB
+ f7900ae6286e Downloading 9.437MB
+ 87aaee1f6667 Downloading 8.389MB
+ 6cedc56424d1 Pull complete 0B
+ 59b353deb50e Extracting 1B
+ 639e1f691d1e Downloading 7.34MB
+ 87aaee1f6667 Downloading 8.389MB
+ 9ab46c560811 Downloading 8.389MB
+ f7900ae6286e Downloading 9.437MB
+ 7f4fe0a74327 Downloading 6.291MB
+ 87aaee1f6667 Downloading 9.437MB
+ 9ab46c560811 Downloading 9.437MB
+ f7900ae6286e Downloading 9.437MB
+ 7f4fe0a74327 Downloading 7.34MB
+ 576cb8ef4643 Downloading 4.194MB
+ 59b353deb50e Pull complete 0B
+ 639e1f691d1e Downloading 7.34MB
+ 576cb8ef4643 Downloading 4.194MB
+ 87aaee1f6667 Downloading 9.437MB
+ 7a36a4ed4172 Pull complete 0B
+ 639e1f691d1e Downloading 7.34MB
+ 9ab46c560811 Downloading 9.437MB
+ f7900ae6286e Downloading 10.49MB
+ 7f4fe0a74327 Downloading 7.34MB
+ 576cb8ef4643 Downloading 4.194MB
+ cc382d912eb7 Pull complete 0B
+ 639e1f691d1e Download complete 0B
+ 9ab46c560811 Downloading 9.437MB
+ f7900ae6286e Downloading 10.49MB
+ 7f4fe0a74327 Downloading 7.34MB
+ 639e1f691d1e Extracting 1B
+ 576cb8ef4643 Downloading 4.194MB
+ 87aaee1f6667 Downloading 9.437MB
+ 87aaee1f6667 Downloading 9.437MB
+ 576cb8ef4643 Downloading 5.243MB
+ 9ab46c560811 Downloading 10.49MB
+ f7900ae6286e Downloading 10.49MB
+ 7f4fe0a74327 Downloading 8.389MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 10.49MB
+ 639e1f691d1e Extracting 1B
+ 576cb8ef4643 Downloading 5.243MB
+ 87aaee1f6667 Downloading 10.49MB
+ 9ab46c560811 Downloading 10.49MB
+ f7900ae6286e Downloading 10.49MB
+ 7f4fe0a74327 Downloading 8.389MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 10.49MB
+ 576cb8ef4643 Downloading 5.243MB
+ 639e1f691d1e Extracting 1B
+ 9ab46c560811 Downloading 11.53MB
+ f7900ae6286e Downloading 11.53MB
+ 7f4fe0a74327 Downloading 9.437MB
+ 576cb8ef4643 Downloading 5.243MB
+ 87aaee1f6667 Downloading 10.49MB
+ 639e1f691d1e Extracting 1B
+ 9ab46c560811 Downloading 11.53MB
+ f7900ae6286e Downloading 11.53MB
+ 7f4fe0a74327 Downloading 9.437MB
+ 576cb8ef4643 Downloading 6.291MB
+ 87aaee1f6667 Downloading 11.53MB
+ 576cb8ef4643 Downloading 6.291MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 11.53MB
+ 9ab46c560811 Downloading 11.53MB
+ f7900ae6286e Downloading 12.58MB
+ 7f4fe0a74327 Downloading 9.437MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 11.53MB
+ 576cb8ef4643 Downloading 6.291MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 11.53MB
+ 7f4fe0a74327 Downloading 10.49MB
+ 9ab46c560811 Downloading 11.53MB
+ f7900ae6286e Downloading 12.58MB
+ 639e1f691d1e Extracting 1B
+ 87aaee1f6667 Downloading 11.53MB
+ 639e1f691d1e Extracting 2B
+ 87aaee1f6667 Downloading 11.53MB
+ 576cb8ef4643 Downloading 6.291MB
+ 639e1f691d1e Extracting 2B
+ 87aaee1f6667 Downloading 11.53MB
+ 9ab46c560811 Downloading 12.58MB
+ f7900ae6286e Downloading 12.58MB
+ 7f4fe0a74327 Downloading 10.49MB
+ 576cb8ef4643 Downloading 7.34MB
+ 87aaee1f6667 Downloading 11.53MB
+ 639e1f691d1e Pull complete 0B
+ 9ab46c560811 Downloading 12.58MB
+ f7900ae6286e Downloading 12.58MB
+ 7f4fe0a74327 Downloading 10.49MB
+ 87aaee1f6667 Downloading 12.58MB
+ 576cb8ef4643 Downloading 7.34MB
+ 00c6b2e9f343 Extracting 1B
+ 87aaee1f6667 Downloading 12.58MB
+ 9ab46c560811 Downloading 12.58MB
+ f7900ae6286e Downloading 13.63MB
+ 7f4fe0a74327 Downloading 11.53MB
+ 00c6b2e9f343 Extracting 1B
+ 576cb8ef4643 Downloading 7.34MB
+ 87aaee1f6667 Downloading 12.58MB
+ 00c6b2e9f343 Extracting 1B
+ f7900ae6286e Downloading 13.63MB
+ 7f4fe0a74327 Downloading 11.53MB
+ 576cb8ef4643 Downloading 8.389MB
+ 87aaee1f6667 Downloading 12.58MB
+ 00c6b2e9f343 Extracting 1B
+ 9ab46c560811 Download complete 0B
+ f7900ae6286e Downloading 13.63MB
+ 7f4fe0a74327 Downloading 11.53MB
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 8.389MB
+ 00c6b2e9f343 Pull complete 0B
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 8.389MB
+ f7900ae6286e Downloading 14.68MB
+ 7f4fe0a74327 Downloading 12.58MB
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 8.389MB
+ Image axllent/mailpit:v1.21.8 Pulled
+ f7900ae6286e Downloading 14.68MB
+ 7f4fe0a74327 Downloading 12.58MB
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 8.389MB
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 9.437MB
+ f7900ae6286e Downloading 14.68MB
+ 7f4fe0a74327 Downloading 12.58MB
+ 87aaee1f6667 Downloading 13.63MB
+ 576cb8ef4643 Downloading 9.437MB
+ 87aaee1f6667 Downloading 14.68MB
+ f7900ae6286e Downloading 15.73MB
+ 7f4fe0a74327 Downloading 13.63MB
+ 87aaee1f6667 Downloading 14.68MB
+ 576cb8ef4643 Downloading 10.49MB
+ f7900ae6286e Downloading 15.73MB
+ 7f4fe0a74327 Downloading 13.63MB
+ 87aaee1f6667 Downloading 14.68MB
+ 576cb8ef4643 Downloading 10.49MB
+ 87aaee1f6667 Downloading 14.68MB
+ 576cb8ef4643 Downloading 10.49MB
+ f7900ae6286e Downloading 16.78MB
+ 7f4fe0a74327 Downloading 14.68MB
+ 576cb8ef4643 Downloading 10.49MB
+ 87aaee1f6667 Downloading 15.73MB
+ 87aaee1f6667 Downloading 15.73MB
+ f7900ae6286e Downloading 16.78MB
+ 7f4fe0a74327 Downloading 14.68MB
+ 576cb8ef4643 Downloading 10.63MB
+ 87aaee1f6667 Downloading 15.73MB
+ 576cb8ef4643 Downloading 11.53MB
+ f7900ae6286e Downloading 17.83MB
+ 7f4fe0a74327 Downloading 14.68MB
+ 87aaee1f6667 Downloading 15.73MB
+ 576cb8ef4643 Downloading 11.53MB
+ f7900ae6286e Downloading 17.83MB
+ 7f4fe0a74327 Downloading 15.73MB
+ 87aaee1f6667 Downloading 16.78MB
+ 576cb8ef4643 Downloading 11.53MB
+ f7900ae6286e Downloading 17.83MB
+ 7f4fe0a74327 Downloading 15.73MB
+ 87aaee1f6667 Downloading 16.78MB
+ 576cb8ef4643 Downloading 12.58MB
+ f7900ae6286e Downloading 18.76MB
+ 7f4fe0a74327 Downloading 15.73MB
+ 87aaee1f6667 Downloading 16.78MB
+ 576cb8ef4643 Downloading 12.58MB
+ 87aaee1f6667 Downloading 17.83MB
+ f7900ae6286e Download complete 0B
+ 7f4fe0a74327 Downloading 16.78MB
+ 576cb8ef4643 Downloading 12.58MB
+ 87aaee1f6667 Downloading 17.83MB
+ 576cb8ef4643 Downloading 13.63MB
+ 7f4fe0a74327 Downloading 16.78MB
+ 87aaee1f6667 Downloading 17.83MB
+ 576cb8ef4643 Downloading 13.63MB
+ 7f4fe0a74327 Downloading 17.83MB
+ 87aaee1f6667 Downloading 18.87MB
+ 576cb8ef4643 Downloading 14.68MB
+ 7f4fe0a74327 Downloading 17.83MB
+ 87aaee1f6667 Downloading 18.87MB
+ 576cb8ef4643 Downloading 14.68MB
+ 7f4fe0a74327 Downloading 18.87MB
+ 87aaee1f6667 Downloading 19.92MB
+ 576cb8ef4643 Downloading 15.73MB
+ 7f4fe0a74327 Downloading 18.87MB
+ 87aaee1f6667 Downloading 19.92MB
+ 576cb8ef4643 Downloading 15.73MB
+ 7f4fe0a74327 Downloading 18.87MB
+ 87aaee1f6667 Downloading 20.97MB
+ 576cb8ef4643 Downloading 16.78MB
+ 7f4fe0a74327 Downloading 19.92MB
+ 87aaee1f6667 Downloading 20.97MB
+ 576cb8ef4643 Downloading 16.78MB
+ 7f4fe0a74327 Downloading 20.97MB
+ 87aaee1f6667 Downloading 20.97MB
+ 576cb8ef4643 Downloading 16.78MB
+ 87aaee1f6667 Downloading 22.02MB
+ 7f4fe0a74327 Downloading 20.97MB
+ 576cb8ef4643 Downloading 17.83MB
+ 7f4fe0a74327 Downloading 22.02MB
+ 87aaee1f6667 Downloading 22.02MB
+ 576cb8ef4643 Downloading 18.87MB
+ 87aaee1f6667 Downloading 23.07MB
+ 7f4fe0a74327 Downloading 23.07MB
+ 576cb8ef4643 Downloading 18.87MB
+ 7f4fe0a74327 Downloading 23.07MB
+ 87aaee1f6667 Downloading 23.07MB
+ 576cb8ef4643 Downloading 19.92MB
+ 7f4fe0a74327 Downloading 23.07MB
+ 87aaee1f6667 Downloading 24.12MB
+ 576cb8ef4643 Downloading 19.92MB
+ 7f4fe0a74327 Downloading 24.12MB
+ 576cb8ef4643 Downloading 19.92MB
+ 87aaee1f6667 Downloading 24.12MB
+ 7f4fe0a74327 Downloading 24.12MB
+ 576cb8ef4643 Downloading 20.97MB
+ 87aaee1f6667 Downloading 25.17MB
+ 87aaee1f6667 Downloading 25.17MB
+ 7f4fe0a74327 Downloading 25.17MB
+ 576cb8ef4643 Downloading 22.02MB
+ 87aaee1f6667 Downloading 26.21MB
+ 7f4fe0a74327 Downloading 25.17MB
+ 576cb8ef4643 Downloading 22.02MB
+ 87aaee1f6667 Downloading 26.21MB
+ 7f4fe0a74327 Downloading 26.21MB
+ 576cb8ef4643 Downloading 23.07MB
+ 7f4fe0a74327 Downloading 27.26MB
+ 576cb8ef4643 Downloading 23.07MB
+ 7f4fe0a74327 Downloading 27.26MB
+ 87aaee1f6667 Downloading 27.26MB
+ 87aaee1f6667 Downloading 27.26MB
+ 576cb8ef4643 Downloading 24.12MB
+ 7f4fe0a74327 Downloading 28.31MB
+ 576cb8ef4643 Downloading 24.12MB
+ 87aaee1f6667 Downloading 28.31MB
+ 87aaee1f6667 Downloading 28.31MB
+ 7f4fe0a74327 Downloading 28.31MB
+ 576cb8ef4643 Downloading 25.17MB
+ 7f4fe0a74327 Downloading 29.36MB
+ 576cb8ef4643 Downloading 25.17MB
+ 87aaee1f6667 Downloading 29.36MB
+ 87aaee1f6667 Downloading 29.36MB
+ 7f4fe0a74327 Downloading 29.36MB
+ 576cb8ef4643 Downloading 26.21MB
+ 7f4fe0a74327 Downloading 30.41MB
+ 576cb8ef4643 Downloading 26.21MB
+ 87aaee1f6667 Downloading 30.41MB
+ 7f4fe0a74327 Downloading 30.41MB
+ 87aaee1f6667 Downloading 31.46MB
+ 576cb8ef4643 Downloading 27.26MB
+ 87aaee1f6667 Downloading 31.46MB
+ 576cb8ef4643 Downloading 27.26MB
+ 7f4fe0a74327 Downloading 31.46MB
+ 87aaee1f6667 Downloading 31.46MB
+ 576cb8ef4643 Downloading 27.26MB
+ 7f4fe0a74327 Downloading 31.46MB
+ 87aaee1f6667 Downloading 31.46MB
+ 576cb8ef4643 Downloading 28.31MB
+ 7f4fe0a74327 Downloading 32.51MB
+ 87aaee1f6667 Downloading 32.51MB
+ 576cb8ef4643 Downloading 28.31MB
+ 7f4fe0a74327 Downloading 32.51MB
+ 576cb8ef4643 Downloading 28.31MB
+ 87aaee1f6667 Downloading 32.51MB
+ 7f4fe0a74327 Downloading 33.55MB
+ 576cb8ef4643 Downloading 29.36MB
+ 7f4fe0a74327 Downloading 33.55MB
+ 576cb8ef4643 Downloading 29.36MB
+ 87aaee1f6667 Downloading 33.55MB
+ 87aaee1f6667 Downloading 33.55MB
+ 7f4fe0a74327 Downloading 34.6MB
+ 87aaee1f6667 Downloading 34.6MB
+ 576cb8ef4643 Downloading 30.41MB
+ 7f4fe0a74327 Downloading 34.6MB
+ 87aaee1f6667 Downloading 34.6MB
+ 576cb8ef4643 Downloading 30.41MB
+ 7f4fe0a74327 Downloading 34.6MB
+ 87aaee1f6667 Downloading 35.65MB
+ 7f4fe0a74327 Downloading 35.65MB
+ 576cb8ef4643 Downloading 31.46MB
+ 87aaee1f6667 Downloading 35.65MB
+ 7f4fe0a74327 Downloading 35.65MB
+ 576cb8ef4643 Downloading 31.46MB
+ 7f4fe0a74327 Downloading 36.7MB
+ 87aaee1f6667 Downloading 36.7MB
+ 576cb8ef4643 Downloading 31.46MB
+ 87aaee1f6667 Downloading 36.7MB
+ 7f4fe0a74327 Downloading 37.75MB
+ 576cb8ef4643 Downloading 32.51MB
+ 87aaee1f6667 Downloading 36.7MB
+ 7f4fe0a74327 Downloading 37.75MB
+ 576cb8ef4643 Downloading 33.55MB
+ 87aaee1f6667 Downloading 37.75MB
+ 576cb8ef4643 Downloading 33.55MB
+ 7f4fe0a74327 Downloading 38.8MB
+ 87aaee1f6667 Downloading 37.75MB
+ 576cb8ef4643 Downloading 33.55MB
+ 7f4fe0a74327 Downloading 38.8MB
+ 87aaee1f6667 Downloading 37.75MB
+ 576cb8ef4643 Downloading 34.6MB
+ 7f4fe0a74327 Downloading 39.74MB
+ 87aaee1f6667 Downloading 38.8MB
+ 576cb8ef4643 Downloading 34.6MB
+ 7f4fe0a74327 Download complete 0B
+ 87aaee1f6667 Downloading 38.8MB
+ 576cb8ef4643 Downloading 35.65MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 39.85MB
+ 576cb8ef4643 Downloading 35.65MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 40.89MB
+ 576cb8ef4643 Downloading 36.7MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 40.89MB
+ 576cb8ef4643 Downloading 37.75MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 41.94MB
+ 576cb8ef4643 Downloading 37.75MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 41.94MB
+ 576cb8ef4643 Downloading 38.8MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 42.99MB
+ 576cb8ef4643 Downloading 38.8MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 42.99MB
+ 576cb8ef4643 Downloading 39.85MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 44.04MB
+ 576cb8ef4643 Downloading 40.89MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 45.09MB
+ 576cb8ef4643 Downloading 40.89MB
+ 7f4fe0a74327 Extracting 1B
+ 87aaee1f6667 Downloading 46.14MB
+ 576cb8ef4643 Downloading 41.94MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 47.19MB
+ 576cb8ef4643 Downloading 42.99MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 47.19MB
+ 576cb8ef4643 Downloading 44.04MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 48.23MB
+ 576cb8ef4643 Downloading 44.04MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 49.28MB
+ 576cb8ef4643 Downloading 45.09MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 49.28MB
+ 576cb8ef4643 Downloading 45.09MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 50.33MB
+ 576cb8ef4643 Downloading 46.14MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 51.38MB
+ 576cb8ef4643 Downloading 47.19MB
+ 7f4fe0a74327 Extracting 2B
+ 87aaee1f6667 Downloading 51.72MB
+ fe0979840307 Extracting 1B
+ 576cb8ef4643 Downloading 48.23MB
+ 7f4fe0a74327 Pull complete 0B
+ fe0979840307 Extracting 1B
+ 87aaee1f6667 Downloading 52.43MB
+ 576cb8ef4643 Downloading 49.28MB
+ fe0979840307 Extracting 1B
+ 87aaee1f6667 Downloading 53.48MB
+ 576cb8ef4643 Downloading 50.33MB
+ fe0979840307 Extracting 1B
+ 87aaee1f6667 Downloading 54.53MB
+ 576cb8ef4643 Downloading 51.01MB
+ fe0979840307 Extracting 1B
+ 87aaee1f6667 Downloading 56.25MB
+ 576cb8ef4643 Downloading 51.38MB
+ 87aaee1f6667 Downloading 56.25MB
+ 576cb8ef4643 Downloading 52.43MB
+ 5541f4a1e9a3 Extracting 1B
+ fe0979840307 Pull complete 0B
+ 87aaee1f6667 Download complete 0B
+ 576cb8ef4643 Downloading 53.48MB
+ 87aaee1f6667 Extracting 1B
+ 5541f4a1e9a3 Extracting 1B
+ 576cb8ef4643 Downloading 54.53MB
+ 87aaee1f6667 Extracting 1B
+ 5541f4a1e9a3 Extracting 1B
+ 576cb8ef4643 Downloading 55.28MB
+ 87aaee1f6667 Extracting 1B
+ 5541f4a1e9a3 Extracting 1B
+ 576cb8ef4643 Downloading 55.57MB
+ 87aaee1f6667 Extracting 1B
+ 5541f4a1e9a3 Pull complete 0B
+ 576cb8ef4643 Downloading 56.62MB
+ f7900ae6286e Extracting 1B
+ 87aaee1f6667 Extracting 1B
+ 576cb8ef4643 Downloading 57.67MB
+ f7900ae6286e Extracting 1B
+ 87aaee1f6667 Extracting 1B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 57.67MB
+ 87aaee1f6667 Extracting 1B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 58.72MB
+ 87aaee1f6667 Extracting 1B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 59.77MB
+ 87aaee1f6667 Extracting 1B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 59.77MB
+ 87aaee1f6667 Extracting 1B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 60.82MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 61.87MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 62.91MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 63.96MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 1B
+ 576cb8ef4643 Downloading 65.01MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 2B
+ 576cb8ef4643 Downloading 65.01MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 2B
+ 576cb8ef4643 Downloading 66.06MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Extracting 2B
+ 576cb8ef4643 Downloading 66.06MB
+ 87aaee1f6667 Extracting 2B
+ f7900ae6286e Pull complete 0B
+ 64a815d19254 Pull complete 0B
+ 576cb8ef4643 Downloading 67.11MB
+ 87aaee1f6667 Extracting 2B
+ 5a8ebb2679b2 Pull complete 0B
+ 576cb8ef4643 Downloading 68.16MB
+ 87aaee1f6667 Extracting 2B
+ 3fdf1da6c087 Extracting 1B
+ 3fdf1da6c087 Pull complete 0B
+ 576cb8ef4643 Downloading 69.21MB
+ 87aaee1f6667 Extracting 2B
+ 3c428bdb4834 Pull complete 0B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 70.25MB
+ 87aaee1f6667 Extracting 3B
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 71.3MB
+ 9ab46c560811 Extracting 1B
+ 87aaee1f6667 Extracting 3B
+ 576cb8ef4643 Downloading 72.35MB
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 73.4MB
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 74.45MB
+ 87aaee1f6667 Extracting 3B
+ 576cb8ef4643 Downloading 75.5MB
+ 9ab46c560811 Extracting 1B
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 76.55MB
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 77.59MB
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 77.59MB
+ 87aaee1f6667 Extracting 3B
+ 9ab46c560811 Extracting 1B
+ 576cb8ef4643 Downloading 78.64MB
+ 87aaee1f6667 Extracting 3B
+ 576cb8ef4643 Downloading 79.69MB
+ 9ab46c560811 Extracting 2B
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 79.69MB
+ 9ab46c560811 Pull complete 0B
+ 87aaee1f6667 Extracting 4B
+ Image rabbitmq:3.13-management-alpine Pulled
+ 576cb8ef4643 Downloading 80.74MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 80.74MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 81.79MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 82.84MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 83.89MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 83.89MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 84.93MB
+ 87aaee1f6667 Extracting 4B
+ 576cb8ef4643 Downloading 85.98MB
+ 87aaee1f6667 Extracting 5B
+ 576cb8ef4643 Downloading 85.98MB
+ 87aaee1f6667 Extracting 5B
+ 576cb8ef4643 Downloading 87.03MB
+ 87aaee1f6667 Extracting 5B
+ 576cb8ef4643 Downloading 88.08MB
+ 87aaee1f6667 Extracting 5B
+ 576cb8ef4643 Downloading 88.08MB
+ 87aaee1f6667 Extracting 5B
+ 576cb8ef4643 Downloading 89.13MB
+ 87aaee1f6667 Pull complete 0B
+ e868d1035e50 Extracting 1B
+ 576cb8ef4643 Downloading 90.18MB
+ 177fffbd7f51 Extracting 1B
+ e868d1035e50 Pull complete 0B
+ 576cb8ef4643 Downloading 91.23MB
+ 177fffbd7f51 Pull complete 0B
+ 576cb8ef4643 Downloading 92.27MB
+ Image node:22-alpine Pulled
+ 576cb8ef4643 Downloading 93.32MB
+ 576cb8ef4643 Downloading 93.32MB
+ 576cb8ef4643 Downloading 94.37MB
+ 576cb8ef4643 Downloading 95.42MB
+ 576cb8ef4643 Downloading 96.47MB
+ 576cb8ef4643 Downloading 96.47MB
+ 576cb8ef4643 Downloading 97.52MB
+ 576cb8ef4643 Downloading 98.57MB
+ 576cb8ef4643 Downloading 99.61MB
+ 576cb8ef4643 Downloading 100.7MB
+ 576cb8ef4643 Downloading 101.7MB
+ 576cb8ef4643 Downloading 103.8MB
+ 576cb8ef4643 Downloading 104.9MB
+ 576cb8ef4643 Downloading 107MB
+ 576cb8ef4643 Downloading 108MB
+ 576cb8ef4643 Downloading 110.1MB
+ 576cb8ef4643 Downloading 111.5MB
+ 576cb8ef4643 Downloading 111.5MB
+ 576cb8ef4643 Download complete 0B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 1B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 2B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 3B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 4B
+ 576cb8ef4643 Extracting 5B
+ 576cb8ef4643 Extracting 5B
+ 576cb8ef4643 Pull complete 0B
+ 47714f1b82c2 Pull complete 0B
+ 8e5860b895ab Extracting 1B
+ 8e5860b895ab Pull complete 0B
+ b9f6a8f632b2 Pull complete 0B
+ 98e9a0326760 Pull complete 0B
+ Image postgres:16-alpine Pulled
+ Image m8-e2e-local-m8 Building
+ Image m8-e2e-local-m8 Built
+ Network m8-e2e-local_default Creating
+ Network m8-e2e-local_default Created
+ Container m8-e2e-local-rabbitmq-1 Creating
+ Container m8-e2e-local-redis-1 Creating
+ Container m8-e2e-local-postgres-1 Creating
+ Container m8-e2e-local-mailpit-1 Creating
+ Container m8-e2e-local-mailpit-1 Created
+ Container m8-e2e-local-rabbitmq-1 Created
+ Container m8-e2e-local-redis-1 Created
+ Container m8-e2e-local-postgres-1 Created
+ Container m8-e2e-local-m8-1 Creating
+ Container m8-e2e-local-m8-1 Created
+ Container m8-e2e-local-e2e-1 Creating
+ Container m8-e2e-local-e2e-1 Created
+ Container m8-e2e-local-postgres-1 Starting
+ Container m8-e2e-local-mailpit-1 Starting
+ Container m8-e2e-local-redis-1 Starting
+ Container m8-e2e-local-rabbitmq-1 Starting
+ Container m8-e2e-local-mailpit-1 Started
+ Container m8-e2e-local-redis-1 Started
+ Container m8-e2e-local-postgres-1 Started
+ Container m8-e2e-local-rabbitmq-1 Started
+ Container m8-e2e-local-redis-1 Waiting
+ Container m8-e2e-local-rabbitmq-1 Waiting
+ Container m8-e2e-local-postgres-1 Waiting
+postgres-1  | sh: locale: not found
+postgres-1  | 2026-11-30 03:05:42.212 UTC [35] WARNING:  no usable system locales were found
+ Container m8-e2e-local-redis-1 Healthy
+postgres-1  | initdb: warning: enabling "trust" authentication for local connections
+postgres-1  | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+postgres-1  | 2026-11-30 03:05:46.263 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+postgres-1  | 2026-11-30 03:05:46.263 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+postgres-1  | 2026-11-30 03:05:46.263 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+postgres-1  | 2026-11-30 03:05:46.286 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-11-30 03:05:46.316 UTC [63] LOG:  database system was shut down at 2026-11-30 03:05:46 UTC
+postgres-1  | 2026-11-30 03:05:46.334 UTC [1] LOG:  database system is ready to accept connections
+ Container m8-e2e-local-postgres-1 Healthy
+ Container m8-e2e-local-rabbitmq-1 Healthy
+ Container m8-e2e-local-m8-1 Starting
+ Container m8-e2e-local-m8-1 Started
+ Container m8-e2e-local-e2e-1 Starting
+ Container m8-e2e-local-e2e-1 Started
+ Compose Stopping Aborting on container exit...
+ Container m8-e2e-local-e2e-1 Stopping
+ Container m8-e2e-local-e2e-1 Stopped
+ Container m8-e2e-local-m8-1 Stopping
+ Container m8-e2e-local-m8-1 Stopped
+ Container m8-e2e-local-postgres-1 Stopping
+ Container m8-e2e-local-redis-1 Stopping
+ Container m8-e2e-local-rabbitmq-1 Stopping
+ Container m8-e2e-local-mailpit-1 Stopping
+postgres-1  | 2026-11-30 03:06:41.549 UTC [1] LOG:  received fast shutdown request
+postgres-1  | 2026-11-30 03:06:41.560 UTC [1] LOG:  aborting any active transactions
+postgres-1  | 2026-11-30 03:06:41.571 UTC [1] LOG:  background worker "logical replication launcher" (PID 66) exited with exit code 1
+postgres-1  | 2026-11-30 03:06:41.579 UTC [61] LOG:  shutting down
+postgres-1  | 2026-11-30 03:06:41.589 UTC [61] LOG:  checkpoint starting: shutdown immediate
+postgres-1  | 2026-11-30 03:06:41.945 UTC [61] LOG:  checkpoint complete: wrote 170 buffers (1.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.042 s, sync=0.274 s, total=0.366 s; sync files=120, longest=0.008 s, average=0.003 s; distance=736 kB, estimate=736 kB; lsn=0/1A01F28, redo lsn=0/1A01F28
+postgres-1  | 2026-11-30 03:06:41.958 UTC [1] LOG:  database system is shut down
+ Container m8-e2e-local-redis-1 Stopped
+ Container m8-e2e-local-mailpit-1 Stopped
+ Container m8-e2e-local-postgres-1 Stopped
+ Container m8-e2e-local-rabbitmq-1 Stopped
+
+EXIT: 0; elapsed_seconds=175.21
+COMMAND: docker compose --project-name m8-e2e-local --env-file e2e/compose.env -f e2e/docker-compose.yml logs --no-color --timestamps
+mailpit-1  | 2026-11-30T03:05:41.295913382Z time="2026/11/30 03:05:41" level=info msg="[smtpd] starting on [::]:1025 (no encryption)"
+mailpit-1  | 2026-11-30T03:05:41.297564905Z time="2026/11/30 03:05:41" level=info msg="[http] starting on [::]:8025"
+mailpit-1  | 2026-11-30T03:05:41.297603126Z time="2026/11/30 03:05:41" level=info msg="[http] accessible via http://localhost:8025/"
+mailpit-1  | 2026-11-30T03:06:41.565502427Z [db] got terminated signal, shutting down
+e2e-1      | 2026-11-30T03:05:54.334012241Z PASS: QR single use
+redis-1    | 2026-11-30T03:05:41.326085863Z 1:C 30 Nov 2026 03:05:41.324 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1    | 2026-11-30T03:05:41.326157840Z 1:C 30 Nov 2026 03:05:41.324 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+e2e-1      | 2026-11-30T03:06:40.455969160Z PASS: Duplicate assignment notification
+redis-1    | 2026-11-30T03:05:41.326162914Z 1:C 30 Nov 2026 03:05:41.324 # Warning: no config file specified, using the default config. In order to specify a config file use redis-server /path/to/redis.conf
+redis-1    | 2026-11-30T03:05:41.326766121Z 1:M 30 Nov 2026 03:05:41.325 * monotonic clock: POSIX clock_gettime
+redis-1    | 2026-11-30T03:05:41.331043749Z 1:M 30 Nov 2026 03:05:41.330 * Running mode=standalone, port=6379.
+redis-1    | 2026-11-30T03:05:41.333388665Z 1:M 30 Nov 2026 03:05:41.332 * Server initialized
+redis-1    | 2026-11-30T03:05:41.334847232Z 1:M 30 Nov 2026 03:05:41.334 * Ready to accept connections tcp
+redis-1    | 2026-11-30T03:06:41.573488442Z 1:signal-handler (1796008001) Received SIGTERM scheduling shutdown...
+redis-1    | 2026-11-30T03:06:41.598444604Z 1:M 30 Nov 2026 03:06:41.597 * User requested shutdown...
+redis-1    | 2026-11-30T03:06:41.598493463Z 1:M 30 Nov 2026 03:06:41.597 * Saving the final RDB snapshot before exiting.
+redis-1    | 2026-11-30T03:06:41.621152887Z 1:M 30 Nov 2026 03:06:41.620 * DB saved on disk
+redis-1    | 2026-11-30T03:06:41.621216254Z 1:M 30 Nov 2026 03:06:41.620 # Redis is now ready to exit, bye bye...
+rabbitmq-1  | 2026-11-30T03:05:54.785135278Z 2026-11-30 03:05:54.762873+00:00 [notice] <0.44.0> Application syslog exited with reason: stopped
+rabbitmq-1  | 2026-11-30T03:05:54.785330044Z 2026-11-30 03:05:54.784790+00:00 [notice] <0.254.0> Logging: switching to configured handler(s); following messages may not be visible in this log output
+rabbitmq-1  | 2026-11-30T03:05:54.788081678Z 2026-11-30 03:05:54.787357+00:00 [notice] <0.254.0> Logging: configured log handlers are now ACTIVE
+rabbitmq-1  | 2026-11-30T03:05:54.828607857Z 2026-11-30 03:05:54.827146+00:00 [info] <0.254.0> ra: starting system quorum_queues
+rabbitmq-1  | 2026-11-30T03:05:54.828769824Z 2026-11-30 03:05:54.827521+00:00 [info] <0.254.0> starting Ra system: quorum_queues in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/quorum/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30T03:05:55.104574320Z 2026-11-30 03:05:55.104135+00:00 [info] <0.272.0> ra system 'quorum_queues' running pre init for 0 registered servers
+rabbitmq-1  | 2026-11-30T03:05:55.156386418Z 2026-11-30 03:05:55.155272+00:00 [info] <0.273.0> ra: meta data store initialised for system quorum_queues. 0 record(s) recovered
+rabbitmq-1  | 2026-11-30T03:05:55.226355558Z 2026-11-30 03:05:55.225365+00:00 [notice] <0.278.0> WAL: ra_log_wal init, open tbls: ra_log_open_mem_tables, closed tbls: ra_log_closed_mem_tables
+rabbitmq-1  | 2026-11-30T03:05:55.318519027Z 2026-11-30 03:05:55.317426+00:00 [info] <0.254.0> ra: starting system coordination
+rabbitmq-1  | 2026-11-30T03:05:55.318929868Z 2026-11-30 03:05:55.317714+00:00 [info] <0.254.0> starting Ra system: coordination in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/coordination/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30T03:05:55.327214859Z 2026-11-30 03:05:55.325941+00:00 [info] <0.286.0> ra system 'coordination' running pre init for 0 registered servers
+rabbitmq-1  | 2026-11-30T03:05:55.332168141Z 2026-11-30 03:05:55.331315+00:00 [info] <0.287.0> ra: meta data store initialised for system coordination. 0 record(s) recovered
+rabbitmq-1  | 2026-11-30T03:05:55.333125980Z 2026-11-30 03:05:55.331838+00:00 [notice] <0.292.0> WAL: ra_coordination_log_wal init, open tbls: ra_coordination_log_open_mem_tables, closed tbls: ra_coordination_log_closed_mem_tables
+rabbitmq-1  | 2026-11-30T03:05:55.352728183Z 2026-11-30 03:05:55.351996+00:00 [info] <0.254.0> ra: starting system coordination
+rabbitmq-1  | 2026-11-30T03:05:55.353108050Z 2026-11-30 03:05:55.352116+00:00 [info] <0.254.0> starting Ra system: coordination in directory: /var/lib/rabbitmq/mnesia/rabbit@875ca960787a/coordination/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30T03:05:55.788742660Z 2026-11-30 03:05:55.787541+00:00 [info] <0.254.0> Waiting for Khepri leader for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30T03:05:55.822711980Z 2026-11-30 03:05:55.821908+00:00 [notice] <0.296.0> RabbitMQ metadata store: candidate -> leader in term: 1 machine version: 1
+rabbitmq-1  | 2026-11-30T03:05:55.859578597Z 2026-11-30 03:05:55.859095+00:00 [info] <0.254.0> Khepri leader elected
+rabbitmq-1  | 2026-11-30T03:05:55.859872334Z 2026-11-30 03:05:55.859263+00:00 [info] <0.254.0> Waiting for Khepri projections for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30T03:05:57.032141233Z 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>
+rabbitmq-1  | 2026-11-30T03:05:57.032189233Z 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Starting RabbitMQ 3.13.7 on Erlang 26.2.5.16 [jit]
+rabbitmq-1  | 2026-11-30T03:05:57.032192820Z 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Copyright (c) 2007-2024 Broadcom Inc and/or its subsidiaries
+rabbitmq-1  | 2026-11-30T03:05:57.032195016Z 2026-11-30 03:05:57.031513+00:00 [info] <0.254.0>  Licensed under the MPL 2.0. Website: https://rabbitmq.com
+rabbitmq-1  | 2026-11-30T03:05:57.034548816Z
+rabbitmq-1  | 2026-11-30T03:05:57.034588650Z   ##  ##      RabbitMQ 3.13.7
+rabbitmq-1  | 2026-11-30T03:05:57.034595481Z   ##  ##
+rabbitmq-1  | 2026-11-30T03:05:57.034599928Z   ##########  Copyright (c) 2007-2024 Broadcom Inc and/or its subsidiaries
+rabbitmq-1  | 2026-11-30T03:05:57.034603932Z   ######  ##
+rabbitmq-1  | 2026-11-30T03:05:57.034607666Z   ##########  Licensed under the MPL 2.0. Website: https://rabbitmq.com
+rabbitmq-1  | 2026-11-30T03:05:57.034611406Z
+rabbitmq-1  | 2026-11-30T03:05:57.034614813Z   Erlang:      26.2.5.16 [jit]
+rabbitmq-1  | 2026-11-30T03:05:57.034618385Z   TLS Library: OpenSSL - OpenSSL 3.1.8 11 Feb 2025
+rabbitmq-1  | 2026-11-30T03:05:57.034622064Z   Release series support status: see https://www.rabbitmq.com/release-information
+rabbitmq-1  | 2026-11-30T03:05:57.034625772Z
+rabbitmq-1  | 2026-11-30T03:05:57.034629180Z   Doc guides:  https://www.rabbitmq.com/docs
+rabbitmq-1  | 2026-11-30T03:05:57.034632706Z   Support:     https://www.rabbitmq.com/docs/contact
+rabbitmq-1  | 2026-11-30T03:05:57.034636537Z   Tutorials:   https://www.rabbitmq.com/tutorials
+rabbitmq-1  | 2026-11-30T03:05:57.034640051Z   Monitoring:  https://www.rabbitmq.com/docs/monitoring
+rabbitmq-1  | 2026-11-30T03:05:57.034643558Z   Upgrading:   https://www.rabbitmq.com/docs/upgrade
+rabbitmq-1  | 2026-11-30T03:05:57.034647112Z
+rabbitmq-1  | 2026-11-30T03:05:57.034650492Z   Logs: <stdout>
+rabbitmq-1  | 2026-11-30T03:05:57.034654376Z
+rabbitmq-1  | 2026-11-30T03:05:57.034657669Z   Config file(s): /etc/rabbitmq/conf.d/10-defaults.conf
+rabbitmq-1  | 2026-11-30T03:05:57.034661231Z
+rabbitmq-1  | 2026-11-30T03:05:57.036246329Z   Starting broker...2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>
+rabbitmq-1  | 2026-11-30T03:05:57.036272488Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  node           : rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30T03:05:57.036279110Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  home dir       : /var/lib/rabbitmq
+postgres-1  | 2026-11-30T03:05:41.385041340Z The files belonging to this database system will be owned by user "postgres".
+postgres-1  | 2026-11-30T03:05:41.385112903Z This user must also own the server process.
+postgres-1  | 2026-11-30T03:05:41.385117795Z
+postgres-1  | 2026-11-30T03:05:41.385516261Z The database cluster will be initialized with locale "en_US.utf8".
+postgres-1  | 2026-11-30T03:05:41.385540794Z The default database encoding has accordingly been set to "UTF8".
+postgres-1  | 2026-11-30T03:05:41.385547579Z The default text search configuration will be set to "english".
+postgres-1  | 2026-11-30T03:05:41.385552734Z
+postgres-1  | 2026-11-30T03:05:41.385556863Z Data page checksums are disabled.
+postgres-1  | 2026-11-30T03:05:41.385560930Z
+postgres-1  | 2026-11-30T03:05:41.385564945Z fixing permissions on existing directory /var/lib/postgresql/data ... ok
+postgres-1  | 2026-11-30T03:05:41.392831541Z creating subdirectories ... ok
+postgres-1  | 2026-11-30T03:05:41.392877858Z selecting dynamic shared memory implementation ... posix
+postgres-1  | 2026-11-30T03:05:41.426809982Z selecting default max_connections ... 100
+postgres-1  | 2026-11-30T03:05:41.458491701Z selecting default shared_buffers ... 128MB
+postgres-1  | 2026-11-30T03:05:41.517556789Z selecting default time zone ... UTC
+postgres-1  | 2026-11-30T03:05:41.519316332Z creating configuration files ... ok
+postgres-1  | 2026-11-30T03:05:41.750841284Z running bootstrap script ... ok
+postgres-1  | 2026-11-30T03:05:42.212003107Z sh: locale: not found
+postgres-1  | 2026-11-30T03:05:42.212693028Z 2026-11-30 03:05:42.212 UTC [35] WARNING:  no usable system locales were found
+postgres-1  | 2026-11-30T03:05:43.154751389Z performing post-bootstrap initialization ... ok
+postgres-1  | 2026-11-30T03:05:44.827965032Z initdb: warning: enabling "trust" authentication for local connections
+postgres-1  | 2026-11-30T03:05:44.828000860Z initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+postgres-1  | 2026-11-30T03:05:44.828262541Z syncing data to disk ... ok
+postgres-1  | 2026-11-30T03:05:44.828285116Z
+postgres-1  | 2026-11-30T03:05:44.828288662Z
+postgres-1  | 2026-11-30T03:05:44.828291358Z Success. You can now start the database server using:
+postgres-1  | 2026-11-30T03:05:44.828294165Z
+postgres-1  | 2026-11-30T03:05:44.828296610Z     pg_ctl -D /var/lib/postgresql/data -l logfile start
+postgres-1  | 2026-11-30T03:05:44.828299413Z
+postgres-1  | 2026-11-30T03:05:44.930315251Z waiting for server to start....2026-11-30 03:05:44.929 UTC [47] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+postgres-1  | 2026-11-30T03:05:44.940735393Z 2026-11-30 03:05:44.940 UTC [47] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-11-30T03:05:44.963845226Z 2026-11-30 03:05:44.963 UTC [50] LOG:  database system was shut down at 2026-11-30 03:05:43 UTC
+postgres-1  | 2026-11-30T03:05:44.977904778Z 2026-11-30 03:05:44.977 UTC [47] LOG:  database system is ready to accept connections
+postgres-1  | 2026-11-30T03:05:45.069453608Z  done
+postgres-1  | 2026-11-30T03:05:45.069522895Z server started
+postgres-1  | 2026-11-30T03:05:45.249544458Z CREATE DATABASE
+postgres-1  | 2026-11-30T03:05:45.252165354Z
+postgres-1  | 2026-11-30T03:05:45.252236236Z
+postgres-1  | 2026-11-30T03:05:45.252241111Z /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+postgres-1  | 2026-11-30T03:05:45.252245135Z
+postgres-1  | 2026-11-30T03:05:45.255815883Z waiting for server to shut down...2026-11-30 03:05:45.254 UTC [47] LOG:  received fast shutdown request
+postgres-1  | 2026-11-30T03:05:45.267079288Z .2026-11-30 03:05:45.266 UTC [47] LOG:  aborting any active transactions
+postgres-1  | 2026-11-30T03:05:45.275811458Z 2026-11-30 03:05:45.275 UTC [47] LOG:  background worker "logical replication launcher" (PID 53) exited with exit code 1
+m8-1        | 2026-11-30T03:05:50.821674726Z info: Program[0]
+postgres-1  | 2026-11-30T03:05:45.276315754Z 2026-11-30 03:05:45.275 UTC [48] LOG:  shutting down
+postgres-1  | 2026-11-30T03:05:45.307909890Z 2026-11-30 03:05:45.307 UTC [48] LOG:  checkpoint starting: shutdown immediate
+postgres-1  | 2026-11-30T03:05:46.105418090Z 2026-11-30 03:05:46.102 UTC [48] LOG:  checkpoint complete: wrote 935 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.474 s, total=0.827 s; sync files=301, longest=0.012 s, average=0.002 s; distance=4355 kB, estimate=4355 kB; lsn=0/1949CE0, redo lsn=0/1949CE0
+postgres-1  | 2026-11-30T03:05:46.117604783Z 2026-11-30 03:05:46.115 UTC [47] LOG:  database system is shut down
+postgres-1  | 2026-11-30T03:05:46.175031853Z  done
+postgres-1  | 2026-11-30T03:05:46.175071113Z server stopped
+postgres-1  | 2026-11-30T03:05:46.177474706Z
+postgres-1  | 2026-11-30T03:05:46.177527076Z PostgreSQL init process complete; ready for start up.
+postgres-1  | 2026-11-30T03:05:46.177535519Z
+postgres-1  | 2026-11-30T03:05:46.263840497Z 2026-11-30 03:05:46.263 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+postgres-1  | 2026-11-30T03:05:46.263988895Z 2026-11-30 03:05:46.263 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+m8-1        | 2026-11-30T03:05:50.821727134Z       Verificando y aplicando migraciones pendientes de PostgreSQL...
+m8-1        | 2026-11-30T03:05:51.410233185Z info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        | 2026-11-30T03:05:51.410288241Z       Applying migration '20260926232420_InitialCreate'.
+m8-1        | 2026-11-30T03:05:51.621806527Z info: Microsoft.EntityFrameworkCore.Migrations[20402]
+m8-1        | 2026-11-30T03:05:51.621858522Z       Applying migration '20261111123130_AgregarViajesEventSourcing'.
+m8-1        | 2026-11-30T03:05:51.735244211Z info: Microsoft.EntityFrameworkCore.Migrations[20402]
+postgres-1  | 2026-11-30T03:05:46.264007623Z 2026-11-30 03:05:46.263 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+postgres-1  | 2026-11-30T03:05:46.287087700Z 2026-11-30 03:05:46.286 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-11-30T03:05:46.317044032Z 2026-11-30 03:05:46.316 UTC [63] LOG:  database system was shut down at 2026-11-30 03:05:46 UTC
+postgres-1  | 2026-11-30T03:05:46.335730876Z 2026-11-30 03:05:46.334 UTC [1] LOG:  database system is ready to accept connections
+postgres-1  | 2026-11-30T03:06:41.550109905Z 2026-11-30 03:06:41.549 UTC [1] LOG:  received fast shutdown request
+m8-1        | 2026-11-30T03:05:51.735296682Z       Applying migration '20261119000543_NotificacionesTp2'.
+postgres-1  | 2026-11-30T03:06:41.562761006Z 2026-11-30 03:06:41.560 UTC [1] LOG:  aborting any active transactions
+m8-1        | 2026-11-30T03:05:51.949744850Z info: Microsoft.EntityFrameworkCore.Migrations[20402]
+postgres-1  | 2026-11-30T03:06:41.572271372Z 2026-11-30 03:06:41.571 UTC [1] LOG:  background worker "logical replication launcher" (PID 66) exited with exit code 1
+m8-1        | 2026-11-30T03:05:51.949814961Z       Applying migration '20261123152947_SoporteTicketsV1'.
+postgres-1  | 2026-11-30T03:06:41.580190691Z 2026-11-30 03:06:41.579 UTC [61] LOG:  shutting down
+postgres-1  | 2026-11-30T03:06:41.590692433Z 2026-11-30 03:06:41.589 UTC [61] LOG:  checkpoint starting: shutdown immediate
+m8-1        | 2026-11-30T03:05:52.090109986Z info: Program[0]
+postgres-1  | 2026-11-30T03:06:41.945364546Z 2026-11-30 03:06:41.945 UTC [61] LOG:  checkpoint complete: wrote 170 buffers (1.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.042 s, sync=0.274 s, total=0.366 s; sync files=120, longest=0.008 s, average=0.003 s; distance=736 kB, estimate=736 kB; lsn=0/1A01F28, redo lsn=0/1A01F28
+m8-1        | 2026-11-30T03:05:52.090168226Z       Base de datos de M8 sincronizada correctamente.
+postgres-1  | 2026-11-30T03:06:41.959223643Z 2026-11-30 03:06:41.958 UTC [1] LOG:  database system is shut down
+m8-1        | 2026-11-30T03:05:52.296600369Z warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+m8-1        | 2026-11-30T03:05:52.296653588Z       Storing keys in a directory '/root/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+m8-1        | 2026-11-30T03:05:52.312455100Z info: M8.Notificaciones.Api.Features.Viajes.Proyecciones.ProyectorHistorialViajes[0]
+m8-1        | 2026-11-30T03:05:52.312511763Z       Proyector de historial de viajes iniciado: cada 500 ms, retraso 3000 ms.
+m8-1        | 2026-11-30T03:05:52.322508648Z info: M8.Notificaciones.Api.Features.Notificaciones.Envio.DespachadorNotificaciones[0]
+m8-1        | 2026-11-30T03:05:52.322569859Z       Despachador de notificaciones iniciado (cada 1000 ms, hasta 3 intentos)
+m8-1        | 2026-11-30T03:05:52.791739690Z warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        | 2026-11-30T03:05:52.791785317Z       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 1 s
+m8-1        | 2026-11-30T03:05:52.796098701Z warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+m8-1        | 2026-11-30T03:05:52.796145347Z       No XML encryptor configured. Key {754760dc-bb45-4e29-9a7a-697d7652236b} may be persisted to storage in unencrypted form.
+rabbitmq-1  | 2026-11-30T03:05:57.036283803Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  config file(s) : /etc/rabbitmq/conf.d/10-defaults.conf
+rabbitmq-1  | 2026-11-30T03:05:57.036288190Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  cookie hash    : [REDACTED]
+rabbitmq-1  | 2026-11-30T03:05:57.036292410Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  log(s)         : <stdout>
+rabbitmq-1  | 2026-11-30T03:05:57.036296618Z 2026-11-30 03:05:57.035488+00:00 [info] <0.254.0>  data dir       : /var/lib/rabbitmq/mnesia/rabbit@875ca960787a
+rabbitmq-1  | 2026-11-30T03:05:58.394011626Z 2026-11-30 03:05:58.393151+00:00 [info] <0.254.0> Running boot step pre_boot defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.394046468Z 2026-11-30 03:05:58.393232+00:00 [info] <0.254.0> Running boot step rabbit_global_counters defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.395204231Z 2026-11-30 03:05:58.394549+00:00 [info] <0.254.0> Running boot step rabbit_osiris_metrics defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.395443635Z 2026-11-30 03:05:58.394717+00:00 [info] <0.254.0> Running boot step rabbit_core_metrics defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.397100121Z 2026-11-30 03:05:58.396343+00:00 [info] <0.254.0> Running boot step rabbit_alarm defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.430050228Z 2026-11-30 03:05:58.428780+00:00 [info] <0.333.0> Memory high watermark set to 7926 MiB (8311935795 bytes) of 19817 MiB (20779839488 bytes) total
+rabbitmq-1  | 2026-11-30T03:05:58.439352472Z 2026-11-30 03:05:58.438146+00:00 [info] <0.335.0> Enabling free disk space monitoring (disk free space: 931362115584, total memory: 20779839488)
+rabbitmq-1  | 2026-11-30T03:05:58.439643755Z 2026-11-30 03:05:58.438549+00:00 [info] <0.335.0> Disk free limit set to 50MB
+m8-1        | 2026-11-30T03:05:52.816018170Z warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]
+rabbitmq-1  | 2026-11-30T03:05:58.445001343Z 2026-11-30 03:05:58.444134+00:00 [info] <0.254.0> Running boot step code_server_cache defined by app rabbit
+m8-1        | 2026-11-30T03:05:52.816051310Z       Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://+:8080'.
+rabbitmq-1  | 2026-11-30T03:05:58.445052419Z 2026-11-30 03:05:58.444367+00:00 [info] <0.254.0> Running boot step file_handle_cache defined by app rabbit
+m8-1        | 2026-11-30T03:05:52.912113465Z info: Microsoft.Hosting.Lifetime[14]
+m8-1        | 2026-11-30T03:05:52.912160151Z       Now listening on: http://[::]:8080
+m8-1        | 2026-11-30T03:05:52.912188551Z info: Microsoft.Hosting.Lifetime[0]
+m8-1        | 2026-11-30T03:05:52.912194571Z       Application started. Press Ctrl+C to shut down.
+m8-1        | 2026-11-30T03:05:52.912198721Z info: Microsoft.Hosting.Lifetime[0]
+m8-1        | 2026-11-30T03:05:52.912208121Z       Hosting environment: Development
+m8-1        | 2026-11-30T03:05:52.912234424Z info: Microsoft.Hosting.Lifetime[0]
+m8-1        | 2026-11-30T03:05:52.912239573Z       Content root path: /app
+m8-1        | 2026-11-30T03:05:53.402136183Z warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]
+m8-1        | 2026-11-30T03:05:53.402224223Z       Failed to determine the https port for redirect.
+m8-1        | 2026-11-30T03:05:53.800887654Z warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        | 2026-11-30T03:05:53.801002122Z       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 2 s
+m8-1        | 2026-11-30T03:05:54.096905378Z info: M8.Notificaciones.Api.Features.Documentos.Controllers.DocumentosController[0]
+rabbitmq-1  | 2026-11-30T03:05:58.473431295Z 2026-11-30 03:05:58.471933+00:00 [info] <0.338.0> Limiting to approx 1048479 file handles (943629 sockets)
+m8-1        | 2026-11-30T03:05:54.096954223Z       Generando token QR para Viaje 598ee28f-36a2-4ef8-b050-792e54bdfa87
+m8-1        | 2026-11-30T03:05:55.803874674Z warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        | 2026-11-30T03:05:55.803932106Z       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 4 s
+m8-1        | 2026-11-30T03:05:59.807911745Z warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        | 2026-11-30T03:05:59.807956664Z       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 8 s
+m8-1        | 2026-11-30T03:06:07.887747777Z warn: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+rabbitmq-1  | 2026-11-30T03:05:58.473489329Z 2026-11-30 03:05:58.472523+00:00 [info] <0.339.0> FHC read buffering: OFF
+rabbitmq-1  | 2026-11-30T03:05:58.474677528Z 2026-11-30 03:05:58.472745+00:00 [info] <0.339.0> FHC write buffering: ON
+rabbitmq-1  | 2026-11-30T03:05:58.476710301Z 2026-11-30 03:05:58.474767+00:00 [info] <0.254.0> Running boot step worker_pool defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.477304938Z 2026-11-30 03:05:58.475134+00:00 [info] <0.319.0> Will use 12 processes for default worker pool
+rabbitmq-1  | 2026-11-30T03:05:58.478664974Z 2026-11-30 03:05:58.475688+00:00 [info] <0.319.0> Starting worker pool 'worker_pool' with 12 processes in it
+rabbitmq-1  | 2026-11-30T03:05:58.479870208Z 2026-11-30 03:05:58.478523+00:00 [info] <0.254.0> Running boot step database defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:05:58.481770082Z 2026-11-30 03:05:58.481027+00:00 [info] <0.254.0> Peer discovery: configured backend: rabbit_peer_discovery_classic_config
+rabbitmq-1  | 2026-11-30T03:05:58.485972175Z 2026-11-30 03:05:58.485310+00:00 [notice] <0.320.0> Feature flags: attempt to enable `detailed_queues_endpoint`...
+m8-1        | 2026-11-30T03:06:07.887804594Z       RabbitMQ no disponible (None of the specified endpoints were reachable); se reintenta en 16 s
+m8-1        | 2026-11-30T03:06:24.170603447Z info: M8.Notificaciones.Api.Infrastructure.Mensajeria.ConsumidorEventosRabbitMq[0]
+m8-1        | 2026-11-30T03:06:24.170648646Z       Escuchando la cola m8.eventos (exchange movilidad.eventos, claves viaje.#, reserva.#, pago.#, reintegro.#)
+m8-1        | 2026-11-30T03:06:33.239275746Z info: M8.Notificaciones.Api.Features.Eventos.IngestaEventos[0]
+m8-1        | 2026-11-30T03:06:33.239371922Z       Evento 2f114890-c115-4657-beee-3c3f34c5aae4 VIAJE_ASIGNADO de M5 recibido por RABBITMQ: 1 notificaciones creadas
+m8-1        | 2026-11-30T03:06:33.351202653Z info: M8.Notificaciones.Api.Features.Eventos.ReaccionHistorialViajes[0]
+m8-1        | 2026-11-30T03:06:33.351281189Z       Historial de viajes no registrÃ³ el evento 2f114890-c115-4657-beee-3c3f34c5aae4: No se puede asignar un conductor: el viaje no existe (todavÃ­a no se recibiÃ³ VIAJE_SOLICITADO).
+m8-1        | 2026-11-30T03:06:33.370487363Z info: M8.Notificaciones.Api.Features.Eventos.IngestaEventos[0]
+m8-1        | 2026-11-30T03:06:33.370531591Z       Evento 2f114890-c115-4657-beee-3c3f34c5aae4 repetido (por RABBITMQ): se devuelve la respuesta original
+m8-1        | 2026-11-30T03:06:34.316060552Z info: M8.Notificaciones.Api.Features.Notificaciones.Envio.ServicioEnvio[0]
+m8-1        | 2026-11-30T03:06:34.316101870Z       NotificaciÃ³n b4acc18b-9d8a-4973-9171-49b417d3aa60 aceptada por el proveedor EMAIL en el intento 1
+m8-1        | 2026-11-30T03:06:40.976637154Z info: Microsoft.Hosting.Lifetime[0]
+m8-1        | 2026-11-30T03:06:40.976740887Z       Application is shutting down...
+rabbitmq-1  | 2026-11-30T03:05:58.634595255Z 2026-11-30 03:05:58.633947+00:00 [notice] <0.320.0> Feature flags: `detailed_queues_endpoint` enabled
+rabbitmq-1  | 2026-11-30T03:05:58.635022713Z 2026-11-30 03:05:58.634345+00:00 [notice] <0.320.0> Feature flags: attempt to enable `quorum_queue_non_voters`...
+rabbitmq-1  | 2026-11-30T03:05:58.762371457Z 2026-11-30 03:05:58.761835+00:00 [notice] <0.320.0> Feature flags: `quorum_queue_non_voters` enabled
+rabbitmq-1  | 2026-11-30T03:05:58.762679346Z 2026-11-30 03:05:58.762042+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_update_config_command`...
+rabbitmq-1  | 2026-11-30T03:05:58.884693189Z 2026-11-30 03:05:58.884126+00:00 [notice] <0.320.0> Feature flags: `stream_update_config_command` enabled
+rabbitmq-1  | 2026-11-30T03:05:58.884725988Z 2026-11-30 03:05:58.884320+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_filtering`...
+rabbitmq-1  | 2026-11-30T03:05:59.014514916Z 2026-11-30 03:05:59.013845+00:00 [notice] <0.320.0> Feature flags: `stream_filtering` enabled
+rabbitmq-1  | 2026-11-30T03:05:59.014551136Z 2026-11-30 03:05:59.014103+00:00 [notice] <0.320.0> Feature flags: attempt to enable `stream_sac_coordinator_unblock_group`...
+rabbitmq-1  | 2026-11-30T03:05:59.153260766Z 2026-11-30 03:05:59.150533+00:00 [notice] <0.320.0> Feature flags: `stream_sac_coordinator_unblock_group` enabled
+rabbitmq-1  | 2026-11-30T03:05:59.153826286Z 2026-11-30 03:05:59.150759+00:00 [notice] <0.320.0> Feature flags: attempt to enable `restart_streams`...
+rabbitmq-1  | 2026-11-30T03:05:59.296858170Z 2026-11-30 03:05:59.296140+00:00 [notice] <0.320.0> Feature flags: `restart_streams` enabled
+rabbitmq-1  | 2026-11-30T03:05:59.297214647Z 2026-11-30 03:05:59.296588+00:00 [notice] <0.320.0> Feature flags: attempt to enable `message_containers`...
+rabbitmq-1  | 2026-11-30T03:05:59.458131500Z 2026-11-30 03:05:59.457512+00:00 [notice] <0.320.0> Feature flags: `message_containers` enabled
+rabbitmq-1  | 2026-11-30T03:05:59.458175553Z 2026-11-30 03:05:59.457804+00:00 [notice] <0.320.0> Feature flags: attempt to enable `message_containers_deaths_v2`...
+rabbitmq-1  | 2026-11-30T03:05:59.564508413Z 2026-11-30 03:05:59.563671+00:00 [notice] <0.320.0> Feature flags: `message_containers_deaths_v2` enabled
+rabbitmq-1  | 2026-11-30T03:05:59.565334746Z 2026-11-30 03:05:59.564855+00:00 [info] <0.254.0> DB: virgin node -> run peer discovery
+rabbitmq-1  | 2026-11-30T03:05:59.565356442Z 2026-11-30 03:05:59.564958+00:00 [warning] <0.254.0> Classic peer discovery backend: list of nodes does not contain the local node []
+rabbitmq-1  | 2026-11-30T03:05:59.587103143Z 2026-11-30 03:05:59.586438+00:00 [notice] <0.44.0> Application mnesia exited with reason: stopped
+rabbitmq-1  | 2026-11-30T03:06:00.395736042Z 2026-11-30 03:06:00.394232+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30T03:06:00.395819453Z 2026-11-30 03:06:00.394560+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30T03:06:00.397175181Z 2026-11-30 03:06:00.394859+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30T03:06:00.397216131Z 2026-11-30 03:06:00.395059+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30T03:06:00.432450316Z 2026-11-30 03:06:00.431180+00:00 [info] <0.254.0> Waiting for Mnesia tables for 30000 ms, 9 retries left
+rabbitmq-1  | 2026-11-30T03:06:00.432524247Z 2026-11-30 03:06:00.431571+00:00 [info] <0.254.0> Successfully synced tables from a peer
+rabbitmq-1  | 2026-11-30T03:06:00.433167369Z 2026-11-30 03:06:00.432134+00:00 [info] <0.254.0> Running boot step tracking_metadata_store defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.433454190Z 2026-11-30 03:06:00.432508+00:00 [info] <0.570.0> Setting up a table for connection tracking on this node: tracked_connection
+rabbitmq-1  | 2026-11-30T03:06:00.434334170Z 2026-11-30 03:06:00.432693+00:00 [info] <0.570.0> Setting up a table for per-vhost connection counting on this node: tracked_connection_per_vhost
+rabbitmq-1  | 2026-11-30T03:06:00.434382797Z 2026-11-30 03:06:00.432974+00:00 [info] <0.570.0> Setting up a table for per-user connection counting on this node: tracked_connection_per_user
+rabbitmq-1  | 2026-11-30T03:06:00.434722474Z 2026-11-30 03:06:00.433160+00:00 [info] <0.570.0> Setting up a table for channel tracking on this node: tracked_channel
+rabbitmq-1  | 2026-11-30T03:06:00.435545589Z 2026-11-30 03:06:00.433477+00:00 [info] <0.570.0> Setting up a table for channel tracking on this node: tracked_channel_per_user
+rabbitmq-1  | 2026-11-30T03:06:00.435605867Z 2026-11-30 03:06:00.433740+00:00 [info] <0.254.0> Running boot step networking_metadata_store defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.436571384Z 2026-11-30 03:06:00.433927+00:00 [info] <0.254.0> Running boot step feature_flags defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.438281974Z 2026-11-30 03:06:00.434548+00:00 [info] <0.254.0> Running boot step codec_correctness_check defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.438335561Z 2026-11-30 03:06:00.434680+00:00 [info] <0.254.0> Running boot step external_infrastructure defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.438587825Z 2026-11-30 03:06:00.434913+00:00 [info] <0.254.0> Running boot step rabbit_event defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.439953050Z 2026-11-30 03:06:00.435742+00:00 [info] <0.254.0> Running boot step rabbit_registry defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.440484140Z 2026-11-30 03:06:00.436106+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_amqplain defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.440811564Z 2026-11-30 03:06:00.436543+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_cr_demo defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.442071282Z 2026-11-30 03:06:00.436924+00:00 [info] <0.254.0> Running boot step rabbit_auth_mechanism_plain defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.442483867Z 2026-11-30 03:06:00.437315+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_direct defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.443300260Z 2026-11-30 03:06:00.437476+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_fanout defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.444271779Z 2026-11-30 03:06:00.437599+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_headers defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.444881182Z 2026-11-30 03:06:00.437911+00:00 [info] <0.254.0> Running boot step rabbit_exchange_type_topic defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.445465158Z 2026-11-30 03:06:00.438315+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_all defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.447484529Z 2026-11-30 03:06:00.438998+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_exactly defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.447954862Z 2026-11-30 03:06:00.439141+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_mode_nodes defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.447990898Z 2026-11-30 03:06:00.439246+00:00 [info] <0.254.0> Running boot step rabbit_priority_queue defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.448582720Z 2026-11-30 03:06:00.439291+00:00 [info] <0.254.0> Priority queues enabled, real BQ is rabbit_variable_queue
+rabbitmq-1  | 2026-11-30T03:06:00.449482511Z 2026-11-30 03:06:00.439390+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_client_local defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.449581204Z 2026-11-30 03:06:00.439614+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_min_masters defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.450465107Z 2026-11-30 03:06:00.439821+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_random defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.451298168Z 2026-11-30 03:06:00.439954+00:00 [info] <0.254.0> Running boot step kernel_ready defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.451517445Z 2026-11-30 03:06:00.440010+00:00 [info] <0.254.0> Running boot step rabbit_sysmon_minder defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.452695532Z 2026-11-30 03:06:00.440471+00:00 [info] <0.254.0> Running boot step rabbit_epmd_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.452885171Z 2026-11-30 03:06:00.445569+00:00 [info] <0.578.0> epmd monitor knows us, inter-node communication (distribution) port: 25672
+rabbitmq-1  | 2026-11-30T03:06:00.453572489Z 2026-11-30 03:06:00.445934+00:00 [info] <0.254.0> Running boot step guid_generator defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.460274730Z 2026-11-30 03:06:00.459010+00:00 [info] <0.254.0> Running boot step rabbit_node_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.460976669Z 2026-11-30 03:06:00.459908+00:00 [info] <0.582.0> Starting rabbit_node_monitor (in ignore mode)
+rabbitmq-1  | 2026-11-30T03:06:00.461009683Z 2026-11-30 03:06:00.460323+00:00 [info] <0.254.0> Running boot step delegate_sup defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.464264281Z 2026-11-30 03:06:00.463178+00:00 [info] <0.254.0> Running boot step rabbit_memory_monitor defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.464343560Z 2026-11-30 03:06:00.463516+00:00 [info] <0.254.0> Running boot step rabbit_fifo_dlx_sup defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.465090665Z 2026-11-30 03:06:00.463627+00:00 [info] <0.254.0> Running boot step core_initialized defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.466028969Z 2026-11-30 03:06:00.463698+00:00 [info] <0.254.0> Running boot step rabbit_channel_tracking_handler defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.466274148Z 2026-11-30 03:06:00.463999+00:00 [info] <0.254.0> Running boot step rabbit_connection_tracking_handler defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.466732665Z 2026-11-30 03:06:00.464371+00:00 [info] <0.254.0> Running boot step rabbit_definitions_hashing defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.467234575Z 2026-11-30 03:06:00.464633+00:00 [info] <0.254.0> Running boot step rabbit_exchange_parameters defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.623208961Z 2026-11-30 03:06:00.622443+00:00 [info] <0.254.0> Running boot step rabbit_mirror_queue_misc defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.624283075Z 2026-11-30 03:06:00.623621+00:00 [info] <0.254.0> Running boot step rabbit_policies defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.626560008Z 2026-11-30 03:06:00.624210+00:00 [info] <0.254.0> Running boot step rabbit_policy defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.626614877Z 2026-11-30 03:06:00.624437+00:00 [info] <0.254.0> Running boot step rabbit_queue_location_validator defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.626623656Z 2026-11-30 03:06:00.624554+00:00 [info] <0.254.0> Running boot step rabbit_quorum_memory_manager defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.627667609Z 2026-11-30 03:06:00.624633+00:00 [info] <0.254.0> Running boot step rabbit_quorum_queue defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.627689356Z 2026-11-30 03:06:00.624749+00:00 [info] <0.254.0> Running boot step rabbit_stream_coordinator defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.627692997Z 2026-11-30 03:06:00.625187+00:00 [info] <0.254.0> Running boot step rabbit_vhost_limit defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.629445993Z 2026-11-30 03:06:00.625407+00:00 [info] <0.254.0> Running boot step rabbit_federation_parameters defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:00.629469813Z 2026-11-30 03:06:00.626051+00:00 [info] <0.254.0> Running boot step rabbit_federation_supervisor defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:00.665264165Z 2026-11-30 03:06:00.664361+00:00 [info] <0.254.0> Running boot step rabbit_federation_queue defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:00.665650914Z 2026-11-30 03:06:00.664780+00:00 [info] <0.254.0> Running boot step rabbit_federation_upstream_exchange defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:00.665920952Z 2026-11-30 03:06:00.664959+00:00 [info] <0.254.0> Running boot step rabbit_mgmt_reset_handler defined by app rabbitmq_management
+rabbitmq-1  | 2026-11-30T03:06:00.666609743Z 2026-11-30 03:06:00.665067+00:00 [info] <0.254.0> Running boot step rabbit_mgmt_db_handler defined by app rabbitmq_management_agent
+rabbitmq-1  | 2026-11-30T03:06:00.666657643Z 2026-11-30 03:06:00.665301+00:00 [info] <0.254.0> Management plugin: using rates mode 'basic'
+rabbitmq-1  | 2026-11-30T03:06:00.666980813Z 2026-11-30 03:06:00.665999+00:00 [info] <0.254.0> Running boot step recovery defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.714350831Z 2026-11-30 03:06:00.713557+00:00 [info] <0.254.0> Running boot step empty_db_check defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:00.714397036Z 2026-11-30 03:06:00.713686+00:00 [info] <0.254.0> Will seed default virtual host and user...
+rabbitmq-1  | 2026-11-30T03:06:00.714763800Z 2026-11-30 03:06:00.713961+00:00 [info] <0.254.0> Adding vhost '/' (description: 'Default virtual host', tags: [])
+rabbitmq-1  | 2026-11-30T03:06:00.915593999Z 2026-11-30 03:06:00.913902+00:00 [info] <0.642.0> Making sure data directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L' for vhost '/' exists
+rabbitmq-1  | 2026-11-30T03:06:00.925470929Z 2026-11-30 03:06:00.923874+00:00 [info] <0.642.0> Setting segment_entry_count for vhost '/' with 0 queues to '2048'
+rabbitmq-1  | 2026-11-30T03:06:01.000612332Z 2026-11-30 03:06:00.998664+00:00 [info] <0.642.0> Starting message stores for vhost '/'
+rabbitmq-1  | 2026-11-30T03:06:01.002380824Z 2026-11-30 03:06:01.000102+00:00 [info] <0.651.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_transient": using rabbit_msg_store_ets_index to provide index
+rabbitmq-1  | 2026-11-30T03:06:01.014873068Z 2026-11-30 03:06:01.013573+00:00 [info] <0.642.0> Started message store of type transient for vhost '/'
+rabbitmq-1  | 2026-11-30T03:06:01.016810473Z 2026-11-30 03:06:01.014659+00:00 [info] <0.655.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent": using rabbit_msg_store_ets_index to provide index
+rabbitmq-1  | 2026-11-30T03:06:01.023011922Z 2026-11-30 03:06:01.021554+00:00 [warning] <0.655.0> Message store "628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent": rebuilding indices from scratch
+rabbitmq-1  | 2026-11-30T03:06:01.029280528Z 2026-11-30 03:06:01.027701+00:00 [info] <0.642.0> Started message store of type persistent for vhost '/'
+rabbitmq-1  | 2026-11-30T03:06:01.029349637Z 2026-11-30 03:06:01.028161+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_classic_queue took 101ms
+rabbitmq-1  | 2026-11-30T03:06:01.029468987Z 2026-11-30 03:06:01.028348+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_quorum_queue took 0ms
+rabbitmq-1  | 2026-11-30T03:06:01.033424377Z 2026-11-30 03:06:01.028481+00:00 [info] <0.642.0> Recovering 0 queues of type rabbit_stream_queue took 0ms
+rabbitmq-1  | 2026-11-30T03:06:01.044230768Z 2026-11-30 03:06:01.043434+00:00 [info] <0.254.0> Created user 'm8_e2e'
+rabbitmq-1  | 2026-11-30T03:06:01.055749335Z 2026-11-30 03:06:01.053600+00:00 [info] <0.254.0> Successfully set user tags for user 'm8_e2e' to [administrator]
+rabbitmq-1  | 2026-11-30T03:06:01.067072605Z 2026-11-30 03:06:01.065992+00:00 [info] <0.254.0> Successfully set permissions for user 'm8_e2e' in virtual host '/' to '.*', '.*', '.*'
+rabbitmq-1  | 2026-11-30T03:06:01.067702188Z 2026-11-30 03:06:01.066132+00:00 [info] <0.254.0> Running boot step rabbit_observer_cli defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.071232803Z 2026-11-30 03:06:01.066363+00:00 [info] <0.254.0> Running boot step rabbit_looking_glass defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.071317280Z 2026-11-30 03:06:01.066423+00:00 [info] <0.254.0> Running boot step rabbit_core_metrics_gc defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.071667470Z 2026-11-30 03:06:01.066819+00:00 [info] <0.254.0> Running boot step background_gc defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.071938097Z 2026-11-30 03:06:01.067078+00:00 [info] <0.254.0> Running boot step routing_ready defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072116234Z 2026-11-30 03:06:01.067181+00:00 [info] <0.254.0> Running boot step pre_flight defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072124001Z 2026-11-30 03:06:01.067249+00:00 [info] <0.254.0> Running boot step notify_cluster defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072621257Z 2026-11-30 03:06:01.067380+00:00 [info] <0.254.0> Running boot step networking defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072634094Z 2026-11-30 03:06:01.067484+00:00 [info] <0.254.0> Running boot step rabbit_quorum_queue_periodic_membership_reconciliation defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072638348Z 2026-11-30 03:06:01.067723+00:00 [info] <0.254.0> Running boot step definition_import_worker_pool defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.072963950Z 2026-11-30 03:06:01.067807+00:00 [info] <0.319.0> Starting worker pool 'definition_import_pool' with 12 processes in it
+rabbitmq-1  | 2026-11-30T03:06:01.072971644Z 2026-11-30 03:06:01.070727+00:00 [info] <0.254.0> Running boot step cluster_name defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.073300162Z 2026-11-30 03:06:01.070918+00:00 [info] <0.254.0> Initialising internal cluster ID to 'rabbitmq-cluster-id-VnmDJx_LGlXciMgQXpULCQ'
+rabbitmq-1  | 2026-11-30T03:06:01.081371428Z 2026-11-30 03:06:01.080289+00:00 [info] <0.254.0> Running boot step virtual_host_reconciliation defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.081657578Z 2026-11-30 03:06:01.081209+00:00 [info] <0.254.0> Running boot step direct_client defined by app rabbit
+rabbitmq-1  | 2026-11-30T03:06:01.082730211Z 2026-11-30 03:06:01.081530+00:00 [info] <0.254.0> Running boot step rabbit_federation_exchange defined by app rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:01.082760032Z 2026-11-30 03:06:01.081842+00:00 [info] <0.254.0> Running boot step rabbit_management_load_definitions defined by app rabbitmq_management
+rabbitmq-1  | 2026-11-30T03:06:01.083344155Z 2026-11-30 03:06:01.082017+00:00 [info] <0.700.0> Resetting node maintenance status
+rabbitmq-1  | 2026-11-30T03:06:01.924676846Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> Deprecated features: `management_metrics_collection`: Feature `management_metrics_collection` is deprecated.
+rabbitmq-1  | 2026-11-30T03:06:01.924733653Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> By default, this feature can still be used for now.
+rabbitmq-1  | 2026-11-30T03:06:01.924742922Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> Its use will not be permitted by default in a future minor RabbitMQ version and the feature will be removed from a future major RabbitMQ version; actual versions to be determined.
+rabbitmq-1  | 2026-11-30T03:06:01.924749096Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> To continue using this feature when it is not permitted by default, set the following parameter in your configuration:
+rabbitmq-1  | 2026-11-30T03:06:01.924774505Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0>     "deprecated_features.permit.management_metrics_collection = true"
+rabbitmq-1  | 2026-11-30T03:06:01.924780745Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0> To test RabbitMQ as if the feature was removed, set this in your configuration:
+rabbitmq-1  | 2026-11-30T03:06:01.924785652Z 2026-11-30 03:06:01.923356+00:00 [warning] <0.731.0>     "deprecated_features.permit.management_metrics_collection = false"
+rabbitmq-1  | 2026-11-30T03:06:17.723677564Z 2026-11-30 03:06:17.723091+00:00 [info] <0.768.0> Management plugin: HTTP (non-TLS) listener started on port 15672
+rabbitmq-1  | 2026-11-30T03:06:17.723873248Z 2026-11-30 03:06:17.723277+00:00 [info] <0.802.0> Statistics database started.
+rabbitmq-1  | 2026-11-30T03:06:17.724263209Z 2026-11-30 03:06:17.723387+00:00 [info] <0.801.0> Starting worker pool 'management_worker_pool' with 3 processes in it
+rabbitmq-1  | 2026-11-30T03:06:17.748075800Z 2026-11-30 03:06:17.747397+00:00 [info] <0.820.0> Prometheus metrics: HTTP (non-TLS) listener started on port 15692
+rabbitmq-1  | 2026-11-30T03:06:17.748116291Z 2026-11-30 03:06:17.747727+00:00 [info] <0.700.0> Ready to start client connection listeners
+rabbitmq-1  | 2026-11-30T03:06:17.754897169Z 2026-11-30 03:06:17.753780+00:00 [info] <0.864.0> started TCP listener on [::]:5672
+rabbitmq-1  | 2026-11-30T03:06:18.360524187Z  completed with 5 plugins.
+rabbitmq-1  | 2026-11-30T03:06:18.360998514Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0> Server startup complete; 5 plugins started.
+rabbitmq-1  | 2026-11-30T03:06:18.361044829Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_prometheus
+rabbitmq-1  | 2026-11-30T03:06:18.361056540Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_federation
+rabbitmq-1  | 2026-11-30T03:06:18.361064260Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_management
+rabbitmq-1  | 2026-11-30T03:06:18.361071166Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_management_agent
+rabbitmq-1  | 2026-11-30T03:06:18.361123320Z 2026-11-30 03:06:18.360004+00:00 [info] <0.700.0>  * rabbitmq_web_dispatch
+rabbitmq-1  | 2026-11-30T03:06:18.474853671Z 2026-11-30 03:06:18.473446+00:00 [info] <0.9.0> Time to start RabbitMQ: 36250 ms
+rabbitmq-1  | 2026-11-30T03:06:23.916016466Z 2026-11-30 03:06:23.915074+00:00 [info] <0.887.0> accepting AMQP connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672)
+rabbitmq-1  | 2026-11-30T03:06:23.942530245Z 2026-11-30 03:06:23.941475+00:00 [info] <0.887.0> connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672) has a client-provided name: m8-notificaciones
+rabbitmq-1  | 2026-11-30T03:06:23.953585196Z 2026-11-30 03:06:23.952834+00:00 [info] <0.887.0> connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672 - m8-notificaciones): user 'm8_e2e' authenticated and granted access to vhost '/'
+rabbitmq-1  | 2026-11-30T03:06:24.084832361Z 2026-11-30 03:06:24.083934+00:00 [notice] <0.912.0> queue 'm8.eventos' in vhost '/': candidate -> leader in term: 1 machine version: 3
+rabbitmq-1  | 2026-11-30T03:06:24.085062640Z 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> ra: started cluster %2F_m8.eventos with 1 servers
+rabbitmq-1  | 2026-11-30T03:06:24.085077837Z 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> 0 servers failed to start: []
+rabbitmq-1  | 2026-11-30T03:06:24.085081873Z 2026-11-30 03:06:24.084241+00:00 [info] <0.898.0> Leader: {'%2F_m8.eventos',rabbit@875ca960787a}
+rabbitmq-1  | 2026-11-30T03:06:32.093235615Z 2026-11-30 03:06:32.092166+00:00 [warning] <0.988.0> AMQP 0-9-1 client call timeout was 70000 ms, is updated to a safe effective value of 130000 ms
+rabbitmq-1  | 2026-11-30T03:06:41.047130672Z 2026-11-30 03:06:41.045471+00:00 [info] <0.887.0> closing AMQP connection <0.887.0> (172.23.0.6:60160 -> 172.23.0.5:5672 - m8-notificaciones, vhost: '/', user: 'm8_e2e')
+rabbitmq-1  | 2026-11-30T03:06:41.571558741Z 2026-11-30 03:06:41.570530+00:00 [notice] <0.64.0> SIGTERM received - shutting down
+rabbitmq-1  | 2026-11-30T03:06:41.571623398Z 2026-11-30 03:06:41.570530+00:00 [notice] <0.64.0>
+rabbitmq-1  | 2026-11-30T03:06:41.577034124Z 2026-11-30 03:06:41.575539+00:00 [warning] <0.724.0> HTTP listener registry could not find context rabbitmq_prometheus_tls
+rabbitmq-1  | 2026-11-30T03:06:41.597907339Z 2026-11-30 03:06:41.596710+00:00 [warning] <0.724.0> HTTP listener registry could not find context rabbitmq_management_tls
+rabbitmq-1  | 2026-11-30T03:06:41.631103393Z 2026-11-30 03:06:41.629278+00:00 [info] <0.864.0> stopped TCP listener on [::]:5672
+rabbitmq-1  | 2026-11-30T03:06:41.637060265Z 2026-11-30 03:06:41.634734+00:00 [info] <0.642.0> Virtual host '/' is stopping
+rabbitmq-1  | 2026-11-30T03:06:41.637359778Z 2026-11-30 03:06:41.635637+00:00 [info] <0.1081.0> Closing all connections in vhost '/' on node 'rabbit@875ca960787a' because the vhost is stopping
+rabbitmq-1  | 2026-11-30T03:06:41.668343480Z 2026-11-30 03:06:41.665727+00:00 [info] <0.655.0> Stopping message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent'
+rabbitmq-1  | 2026-11-30T03:06:41.704494997Z 2026-11-30 03:06:41.700561+00:00 [info] <0.655.0> Message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_persistent' is stopped
+rabbitmq-1  | 2026-11-30T03:06:41.704704684Z 2026-11-30 03:06:41.701323+00:00 [info] <0.651.0> Stopping message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_transient'
+rabbitmq-1  | 2026-11-30T03:06:41.739969172Z 2026-11-30 03:06:41.738352+00:00 [info] <0.651.0> Message store for directory '/var/lib/rabbitmq/mnesia/rabbit@875ca960787a/msg_stores/vhosts/628WB79CIFDYO9LJI6DKMI09L/msg_store_transient' is stopped
+
+
+EXIT: 0; elapsed_seconds=0.47
+COMMAND: docker compose --project-name m8-e2e-local --env-file e2e/compose.env -f e2e/docker-compose.yml ps --all
+NAME                      IMAGE                             COMMAND                  SERVICE    CREATED              STATUS                      PORTS
+m8-e2e-local-e2e-1        node:22-alpine                    "docker-entrypoint.sâ€¦"   e2e        About a minute ago   Exited (0) 3 seconds ago
+m8-e2e-local-m8-1         m8-e2e-local-m8                   "dotnet M8.Notificacâ€¦"   m8         About a minute ago   Exited (0) 2 seconds ago
+m8-e2e-local-mailpit-1    axllent/mailpit:v1.21.8           "/mailpit"               mailpit    About a minute ago   Exited (0) 2 seconds ago
+m8-e2e-local-postgres-1   postgres:16-alpine                "docker-entrypoint.sâ€¦"   postgres   About a minute ago   Exited (0) 1 second ago
+m8-e2e-local-rabbitmq-1   rabbitmq:3.13-management-alpine   "docker-entrypoint.sâ€¦"   rabbitmq   About a minute ago   Exited (137) 1 second ago
+m8-e2e-local-redis-1      redis:7-alpine                    "docker-entrypoint.sâ€¦"   redis      About a minute ago   Exited (0) 2 seconds ago
+
+
+EXIT: 0; elapsed_seconds=0.56
+COMMAND: docker compose --project-name m8-e2e-local --env-file e2e/compose.env -f e2e/docker-compose.yml down --volumes
+
+ Container m8-e2e-local-e2e-1 Stopping
+ Container m8-e2e-local-e2e-1 Stopped
+ Container m8-e2e-local-e2e-1 Removing
+ Container m8-e2e-local-e2e-1 Removed
+ Container m8-e2e-local-m8-1 Stopping
+ Container m8-e2e-local-m8-1 Stopped
+ Container m8-e2e-local-m8-1 Removing
+ Container m8-e2e-local-m8-1 Removed
+ Container m8-e2e-local-redis-1 Stopping
+ Container m8-e2e-local-rabbitmq-1 Stopping
+ Container m8-e2e-local-postgres-1 Stopping
+ Container m8-e2e-local-mailpit-1 Stopping
+ Container m8-e2e-local-rabbitmq-1 Stopped
+ Container m8-e2e-local-rabbitmq-1 Removing
+ Container m8-e2e-local-mailpit-1 Stopped
+ Container m8-e2e-local-mailpit-1 Removing
+ Container m8-e2e-local-postgres-1 Stopped
+ Container m8-e2e-local-postgres-1 Removing
+ Container m8-e2e-local-redis-1 Stopped
+ Container m8-e2e-local-redis-1 Removing
+ Container m8-e2e-local-mailpit-1 Removed
+ Container m8-e2e-local-rabbitmq-1 Removed
+ Container m8-e2e-local-postgres-1 Removed
+ Container m8-e2e-local-redis-1 Removed
+ Network m8-e2e-local_default Removing
+ Network m8-e2e-local_default Removed
+
+EXIT: 0; elapsed_seconds=1.29
+COMMAND: docker ps -a --filter label=com.docker.compose.project=m8-e2e-local --format "{{.ID}} {{.Names}} {{.Status}}"
+
+
+EXIT: 0; elapsed_seconds=0.10
+COMMAND: docker volume ls --filter label=com.docker.compose.project=m8-e2e-local --format {{.Name}}
+
+
+EXIT: 0; elapsed_seconds=0.10
+COMMAND: docker network ls --filter label=com.docker.compose.project=m8-e2e-local --format {{.Name}}
+
+
+EXIT: 0; elapsed_seconds=0.09
+COMMAND: git diff HEAD --exit-code -- e2e src Dockerfile .github/workflows/ci.yml
+
+
+EXIT: 0; elapsed_seconds=0.09
+SUMMARY: baseline_exit=0; cleanup_exit=0; total_seconds=177.93; UTC end=2026-11-30T03:06:45.840055+00:00
