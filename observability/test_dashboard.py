@@ -17,6 +17,7 @@ class DashboardTest(unittest.TestCase):
             (2, 'm8_notificaciones_finalizadas_total', 'reintentada="si"'),
             (3, 'm8_qr_finalizadas_total', 'resultado="generado"'),
             (5, 'http_server_request_duration_seconds_count', 'http_response_status_code=~"5.."'),
+            (11, 'm8_comprobantes_finalizados_total', 'resultado="generado"'),
         ):
             target, = next(panel['targets'] for panel in panels if panel['id'] == panel_id)
             self.assertTrue(target['instant'])
@@ -24,6 +25,15 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(target['expr'],
                              f'100 * (sum(increase({metric}{{job="m8-api",{label}}}[$__range])) '
                              f'or (0 * {denominator})) / ({denominator} > 0)')
+
+    def test_qr_validations_panel_breaks_down_by_resultado(self):
+        panels = json.loads(DASHBOARD.read_text(encoding='utf-8'))['panels']
+        target, = next(panel['targets'] for panel in panels if panel['id'] == 12)
+        self.assertTrue(target['range'])
+        self.assertEqual(target['legendFormat'], '{{resultado}}')
+        self.assertEqual(target['interval'], '60s')
+        self.assertEqual(target['expr'],
+                         'sum by (resultado) (increase(m8_qr_validaciones_total{job="m8-api"}[$__rate_interval]))')
 
     def test_latency_uses_histogram_buckets_and_allows_for_minute_exports(self):
         panels = json.loads(DASHBOARD.read_text(encoding='utf-8'))['panels']

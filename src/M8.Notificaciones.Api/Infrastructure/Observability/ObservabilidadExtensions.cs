@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using M8.Notificaciones.Api.Features.Documentos.Dominio;
 using M8.Notificaciones.Api.Features.Eventos;
 using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using OpenTelemetry;
@@ -65,10 +66,15 @@ public static class ObservabilidadExtensions
             var mensaje = log.Body switch
             {
                 "Notificaciones: no se pudo persistir el intento" or "RabbitMQ: JSON inválido"
-                    or "RabbitMQ: error transitorio; se reencola" when campos.Length == 0 => log.Body,
+                    or "RabbitMQ: error transitorio; se reencola"
+                    or "QR: validación fallida en redis"
+                    or "Comprobantes: no se pudo persistir el resultado" when campos.Length == 0 => log.Body,
                 "Notificaciones: intento fallido; estado {Estado}"
                     when campos is [{ Key: "Estado", Value: EstadoNotificacion.PENDIENTE or EstadoNotificacion.FALLIDA }]
                     => $"Notificaciones: intento fallido; estado {campos[0].Value}",
+                "Comprobantes: generación fallida; estado {Estado}"
+                    when campos is [{ Key: "Estado", Value: EstadoComprobante.PENDIENTE or EstadoComprobante.ERROR }]
+                    => $"Comprobantes: generación fallida; estado {campos[0].Value}",
                 "RabbitMQ: evento rechazado ({Estado})" when campos is [{ Key: "Estado", Value: EstadoIngesta estado }]
                     && Enum.IsDefined(estado) => $"RabbitMQ: evento rechazado ({estado})",
                 "QR: generación fallida en {Etapa}" when campos is [{ Key: "Etapa", Value: "redis" or "imagen" }]

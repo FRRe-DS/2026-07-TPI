@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using M8.Notificaciones.Api.Features.Documentos.Dominio;
 using M8.Notificaciones.Api.Features.Documentos.Entities;
+using M8.Notificaciones.Api.Infrastructure.Observability;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Api.Infrastructure.Tiempo;
 
@@ -17,17 +19,20 @@ public sealed class ServicioComprobantes
     private readonly IComprobantePdfService _pdfService;
     private readonly OpcionesGeneracionComprobantes _opciones;
     private readonly ILogger<ServicioComprobantes> _logger;
+    private readonly Telemetria? _telemetria;
 
     public ServicioComprobantes(
         M8DbContext db,
         IComprobantePdfService pdfService,
         IOptions<OpcionesDocumentos> opciones,
-        ILogger<ServicioComprobantes> logger)
+        ILogger<ServicioComprobantes> logger,
+        Telemetria? telemetria = null)
     {
         _db = db;
         _pdfService = pdfService;
         _opciones = opciones.Value.Generacion;
         _logger = logger;
+        _telemetria = telemetria;
     }
 
     /// <summary>Procesa un lote de comprobantes PENDIENTE. Devuelve cuántos se procesaron.</summary>
@@ -62,7 +67,9 @@ public sealed class ServicioComprobantes
         int maxIntentos,
         CancellationToken ct)
     {
+        using var span = Telemetria.Trazas.StartActivity("m8.comprobante.generar");
         var intento = comprobante.Version + 1;
+        span?.SetTag("m8.reintentado", intento > 1);
         var urlPdf = $"/api/v1/comprobantes/{comprobante.Id}/pdf";
         bool exito;
 
@@ -108,20 +115,39 @@ public sealed class ServicioComprobantes
         {
             // Otra instancia procesó este comprobante en paralelo.
             _db.Entry(comprobante).State = EntityState.Detached;
+            span?.SetTag("m8.resultado", "conflicto");
             return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            span?.SetStatus(ActivityStatusCode.Error);
+            span?.SetTag("m8.resultado", "error_persistencia");
+            _telemetria?.Logs.LogError("Comprobantes: no se pudo persistir el resultado");
+            throw;
         }
 
         if (exito)
         {
+            span?.SetTag("m8.resultado", "generado");
+            Telemetria.ComprobanteFinalizado(generado: true, reintentado: intento > 1);
             _logger.LogInformation(
                 "Comprobante {ComprobanteId} generado correctamente (motivo {Motivo})",
                 comprobante.Id, comprobante.Motivo);
         }
-        else if (comprobante.Estado == EstadoComprobante.ERROR)
+        else
         {
-            _logger.LogError(
-                "Comprobante {ComprobanteId} marcado en ERROR tras {Intentos} intentos fallidos",
-                comprobante.Id, intento);
+            var esErrorFinal = comprobante.Estado == EstadoComprobante.ERROR;
+            span?.SetStatus(ActivityStatusCode.Error);
+            span?.SetTag("m8.resultado", esErrorFinal ? "error" : "pendiente");
+            _telemetria?.Logs.LogWarning("Comprobantes: generación fallida; estado {Estado}", comprobante.Estado);
+
+            if (esErrorFinal)
+            {
+                Telemetria.ComprobanteFinalizado(generado: false, reintentado: intento > 1);
+                _logger.LogError(
+                    "Comprobante {ComprobanteId} marcado en ERROR tras {Intentos} intentos fallidos",
+                    comprobante.Id, intento);
+            }
         }
 
         return true;
