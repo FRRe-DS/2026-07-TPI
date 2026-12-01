@@ -10,9 +10,11 @@ using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using M8.Notificaciones.Api.Features.Notificaciones.Entities;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 
 namespace M8.Notificaciones.Tests.Documentos;
 
+[Collection(nameof(MedicionesTests))]
 public sealed class ReenvioComprobanteTests
 {
     [Fact]
@@ -65,6 +67,113 @@ public sealed class ReenvioComprobanteTests
         Assert.Equal(email, guardada.Contacto);
         Assert.Contains($"/api/v1/comprobantes/{comprobanteId}/pdf", guardada.Mensaje, StringComparison.Ordinal);
         Assert.DoesNotContain(email, guardada.Mensaje, StringComparison.Ordinal);
+
+        // Despacho asíncrono completo: el proveedor recibe el correo al contacto registrado.
+        Assert.Equal(1, await api.DespacharAsync());
+        var enviado = Assert.Single(api.Proveedor.Enviados);
+        Assert.Equal(email, enviado.Contacto);
+        Assert.Contains($"/api/v1/comprobantes/{comprobanteId}/pdf", enviado.Mensaje, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Reenvio_cubre_roles_401_403_415_422_uuid_invalido_operador_y_aislamiento_azp()
+    {
+        using var api = new ApiDePrueba();
+        var clienteA = Guid.NewGuid();
+        var clienteB = Guid.NewGuid();
+        var compA = Guid.NewGuid();
+        var compB = Guid.NewGuid();
+        var compError = Guid.NewGuid();
+
+        await api.EnScopeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<M8DbContext>();
+            db.Comprobantes.AddRange(
+                new Comprobante
+                {
+                    Id = compA,
+                    EventoId = Guid.NewGuid(),
+                    ViajeId = Guid.NewGuid(),
+                    ClienteId = clienteA,
+                    Motivo = MotivoComprobante.PAGO,
+                    Estado = EstadoComprobante.GENERADO,
+                    CreadoEn = DateTimeOffset.UtcNow,
+                    EmitidoEn = DateTimeOffset.UtcNow
+                },
+                new Comprobante
+                {
+                    Id = compB,
+                    EventoId = Guid.NewGuid(),
+                    ViajeId = Guid.NewGuid(),
+                    ClienteId = clienteB,
+                    Motivo = MotivoComprobante.PAGO,
+                    Estado = EstadoComprobante.GENERADO,
+                    CreadoEn = DateTimeOffset.UtcNow,
+                    EmitidoEn = DateTimeOffset.UtcNow
+                },
+                new Comprobante
+                {
+                    Id = compError,
+                    EventoId = Guid.NewGuid(),
+                    ViajeId = Guid.NewGuid(),
+                    ClienteId = clienteA,
+                    Motivo = MotivoComprobante.REINTEGRO,
+                    Estado = EstadoComprobante.ERROR,
+                    CreadoEn = DateTimeOffset.UtcNow
+                });
+            db.ContactosDestinatarios.AddRange(
+                new ContactoDestinatario { UsuarioId = clienteA, Email = "a@example.test", ActualizadoEn = DateTimeOffset.UtcNow },
+                new ContactoDestinatario { UsuarioId = clienteB, Email = "b@example.test", ActualizadoEn = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+            return true;
+        });
+
+        var anonimo = api.CreateClient();
+        var servicio = api.ClienteServicio();
+        var operador = api.ClienteOperador();
+        var httpA = ClienteDe(api, clienteA, azp: "app-movil");
+        var httpB = ClienteDe(api, clienteB, azp: "app-movil");
+
+        // 401 sin token y 403 para rol SERVICIO
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonimo.SendAsync(Json.Post($"/api/v1/comprobantes/{compA}/reenvios", new { canal = "EMAIL" }, "k-401"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await servicio.SendAsync(Json.Post($"/api/v1/comprobantes/{compA}/reenvios", new { canal = "EMAIL" }, "k-403"))).StatusCode);
+
+        // UUID inválido en ruta -> 400 problem+json
+        var rUuid = await httpA.SendAsync(Json.Post("/api/v1/comprobantes/no-es-uuid/reenvios", new { canal = "EMAIL" }, "k-uuid"));
+        Assert.Equal(HttpStatusCode.BadRequest, rUuid.StatusCode);
+        Assert.Equal("application/problem+json", rUuid.Content.Headers.ContentType?.MediaType);
+
+        // Content-Type no JSON -> 415
+        using var req415 = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/comprobantes/{compA}/reenvios")
+        {
+            Content = new StringContent("canal=EMAIL", Encoding.UTF8, "text/plain")
+        };
+        req415.Headers.Add("Idempotency-Key", "k-415");
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await httpA.SendAsync(req415)).StatusCode);
+
+        // Estado ERROR -> 409 /errores/comprobante-no-generado
+        var rErr = await httpA.SendAsync(Json.Post($"/api/v1/comprobantes/{compError}/reenvios", new { canal = "EMAIL" }, "k-err"));
+        Assert.Equal(HttpStatusCode.Conflict, rErr.StatusCode);
+        Assert.Equal("/errores/comprobante-no-generado", (await rErr.LeerAsync()).GetProperty("type").GetString());
+
+        // Dos clientes con igual azp ("app-movil") y misma Idempotency-Key NO colisionan
+        const string claveCompartida = "k-misma-clave";
+        var rA = await httpA.SendAsync(Json.Post($"/api/v1/comprobantes/{compA}/reenvios", new { canal = "EMAIL" }, claveCompartida));
+        Assert.Equal(HttpStatusCode.Accepted, rA.StatusCode);
+
+        var rB = await httpB.SendAsync(Json.Post($"/api/v1/comprobantes/{compB}/reenvios", new { canal = "EMAIL" }, claveCompartida));
+        Assert.Equal(HttpStatusCode.Accepted, rB.StatusCode);
+
+        // Misma clave y distinto canal -> 422 /errores/idempotency-key-reutilizada
+        var r422 = await httpA.SendAsync(Json.Post($"/api/v1/comprobantes/{compA}/reenvios", new { canal = "SMS" }, claveCompartida));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r422.StatusCode);
+        Assert.Equal("/errores/idempotency-key-reutilizada", (await r422.LeerAsync()).GetProperty("type").GetString());
+
+        // OPERADOR puede reenviar el comprobante de un cliente -> 202
+        var rOp = await operador.SendAsync(Json.Post($"/api/v1/comprobantes/{compA}/reenvios", new { canal = "EMAIL" }, "k-op"));
+        Assert.Equal(HttpStatusCode.Accepted, rOp.StatusCode);
     }
 
     [Fact]
@@ -127,11 +236,11 @@ public sealed class ReenvioComprobanteTests
         Assert.Equal(0, notificaciones);
     }
 
-    private static HttpClient ClienteDe(ApiDePrueba api, Guid sub)
+    private static HttpClient ClienteDe(ApiDePrueba api, Guid sub, string azp = "grupo-de-prueba")
     {
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", ApiDePrueba.Token(["CLIENTE"], sub: sub.ToString()));
+            new AuthenticationHeaderValue("Bearer", ApiDePrueba.Token(["CLIENTE"], sub: sub.ToString(), azp: azp));
         return client;
     }
 

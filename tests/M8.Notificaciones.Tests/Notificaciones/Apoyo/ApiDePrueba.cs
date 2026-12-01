@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using M8.Notificaciones.Api.Features.Documentos.Dtos;
 using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Features.Notificaciones.Envio;
 using M8.Notificaciones.Api.Infrastructure.Idempotencia;
@@ -36,11 +37,13 @@ public class ApiDePrueba : WebApplicationFactory<Program>
 
     private static readonly SymmetricSecurityKey Clave = new(Encoding.UTF8.GetBytes("clave-de-prueba-de-m8-que-tiene-mas-de-32-bytes!"));
 
+    private static readonly InMemoryDatabaseRoot Raiz = new();
+
     private readonly string _nombreBase = "m8-api-" + Guid.NewGuid();
-    private readonly InMemoryDatabaseRoot _raiz = new();
     private readonly Dictionary<string, string?> _configuracion = new();
 
     public ProveedorDePrueba Proveedor { get; } = new();
+    public QrServiceEnMemoria Qr { get; } = new();
 
     /// <summary>Permite a un test cambiar la configuración antes de crear el cliente.</summary>
     public ApiDePrueba Con(string clave, string? valor)
@@ -69,10 +72,13 @@ public class ApiDePrueba : WebApplicationFactory<Program>
             // PostgreSQL → EF InMemory (una base por instancia de la API).
             services.RemoveAll<DbContextOptions<M8DbContext>>();
             services.RemoveAll<M8DbContext>();
-            services.AddDbContext<M8DbContext>(o => o.UseInMemoryDatabase(_nombreBase, _raiz));
+            services.AddDbContext<M8DbContext>(o => o.UseInMemoryDatabase(_nombreBase, Raiz));
 
             services.RemoveAll<IAlmacenIdempotencia>();
             services.AddSingleton<IAlmacenIdempotencia, AlmacenIdempotenciaEnMemoria>();
+
+            services.RemoveAll<IQrService>();
+            services.AddSingleton<IQrService>(Qr);
 
             // Proveedores de canal controlados por el test.
             services.RemoveAll<IProveedorCanal>();
@@ -204,6 +210,94 @@ public sealed class ProveedorDePrueba
             if (error is not null) return ResultadoEnvio.Fallo(error);
             _base.Enviados.Enqueue(mensaje);
             return ResultadoEnvio.Ok;
+        }
+    }
+}
+
+/// <summary>Doble en memoria para IQrService: permite correr tests de API sin Redis local.</summary>
+public sealed class QrServiceEnMemoria : IQrService
+{
+    private enum EstadoInterno { Vigente, Usado, Reemplazado }
+
+    private sealed record Registro(Guid QrId, Guid ViajeId, EstadoInterno Estado, DateTime ExpiraEn);
+
+    private readonly object _sync = new();
+    private readonly Dictionary<string, Registro> _tokens = new();
+    private readonly Dictionary<Guid, string> _vigentePorViaje = new();
+    private int _llamadasGenerar;
+
+    public int LlamadasGenerar => Volatile.Read(ref _llamadasGenerar);
+    public bool ForzarConflictoGenerar { get; set; }
+    public Func<DateTime> Ahora { get; set; } = () => DateTime.UtcNow;
+
+    public Task<QrResponse> GenerarAsync(Guid viajeId, Guid clienteId, int validezSegundos)
+    {
+        Interlocked.Increment(ref _llamadasGenerar);
+        if (ForzarConflictoGenerar)
+            throw new ConflictoConcurrenciaQrException("Conflicto simulado");
+
+        var qrId = Guid.NewGuid();
+        var token = "tok-" + Guid.NewGuid().ToString("N");
+        var duracion = Math.Clamp(validezSegundos, 30, 3600);
+        var expiraEn = Ahora().AddSeconds(duracion);
+
+        lock (_sync)
+        {
+            if (_vigentePorViaje.TryGetValue(viajeId, out var anteriorToken)
+                && _tokens.TryGetValue(anteriorToken, out var anterior)
+                && anterior.Estado == EstadoInterno.Vigente)
+            {
+                _tokens[anteriorToken] = anterior with { Estado = EstadoInterno.Reemplazado };
+            }
+
+            _tokens[token] = new Registro(qrId, viajeId, EstadoInterno.Vigente, expiraEn);
+            _vigentePorViaje[viajeId] = token;
+        }
+
+        return Task.FromResult(new QrResponse(
+            QrId: qrId,
+            ViajeId: viajeId,
+            Estado: "VIGENTE",
+            Token: token,
+            ImagenPng: Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+            ExpiraEn: expiraEn));
+    }
+
+    public Task<ResultadoValidacionQr> ConsumirAsync(string token, Guid viajeId)
+    {
+        lock (_sync)
+        {
+            if (!_tokens.TryGetValue(token, out var reg))
+                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.NoExiste));
+
+            if (reg.ViajeId != viajeId)
+                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.ViajeNoCoincide));
+
+            if (reg.Estado == EstadoInterno.Usado)
+                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.YaUsado));
+
+            if (reg.Estado == EstadoInterno.Reemplazado)
+                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.Reemplazado));
+
+            var ahora = Ahora();
+            if (ahora > reg.ExpiraEn)
+                return Task.FromResult(new ResultadoValidacionQr(EstadoValidacionQr.Expirado));
+
+            _tokens[token] = reg with { Estado = EstadoInterno.Usado };
+            _vigentePorViaje.Remove(viajeId);
+
+            return Task.FromResult(new ResultadoValidacionQr(
+                EstadoValidacionQr.Exito,
+                new ValidacionQr(reg.QrId, reg.ViajeId, ahora)));
+        }
+    }
+
+    public void ExpirarToken(string token)
+    {
+        lock (_sync)
+        {
+            if (_tokens.TryGetValue(token, out var reg))
+                _tokens[token] = reg with { ExpiraEn = Ahora().AddSeconds(-1) };
         }
     }
 }
