@@ -22,8 +22,13 @@ public sealed class FabricaNotificaciones
     public List<Notificacion> DesdeEvento(EventoEntrada e, IReadOnlyDictionary<Guid, ContactoDestinatario> contactos, DateTimeOffset ahora)
     {
         var tipo = e.Tipo!.Value;
-        var (refTipo, refId) = Referencia(e);
         var resultado = new List<Notificacion>();
+
+        // Tipos que se registran pero no generan aviso (por ejemplo RESERVA_CREADA,
+        // que M9 emite junto con RESERVA_CONFIRMADA: avisar los dos sería duplicado).
+        if (!_opciones.GeneraAviso(tipo)) return resultado;
+
+        var (refTipo, refId) = Referencia(e);
 
         // Un mismo usuario/rol repetido en el evento recibe un solo aviso.
         foreach (var d in (e.Destinatarios ?? Array.Empty<DestinatarioEntrada>())
@@ -91,6 +96,9 @@ public sealed class FabricaNotificaciones
         var tipo = e.Tipo!.Value;
         if (ValidadorEvento.EsDePago(tipo)) return (TipoReferencia.PAGO, e.PagoId);
         if (ValidadorEvento.EsDeReserva(tipo)) return (TipoReferencia.RESERVA, e.ReservaId);
+        if (ValidadorEvento.EsDeSolicitud(tipo)) return (TipoReferencia.SOLICITUD, e.SolicitudId);
+        // VIAJE_SOLICITADO puede venir solo con la solicitud (todavía no hay viaje).
+        if (tipo == TipoEvento.VIAJE_SOLICITADO && e.ViajeId is null) return (TipoReferencia.SOLICITUD, e.SolicitudId);
         return (TipoReferencia.VIAJE, e.ViajeId);
     }
 

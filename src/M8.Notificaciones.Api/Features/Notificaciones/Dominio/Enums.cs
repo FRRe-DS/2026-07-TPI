@@ -24,8 +24,13 @@ public enum RolDestinatario { CLIENTE, CONDUCTOR }
 [JsonConverter(typeof(EnumContrato<EstadoNotificacion>))]
 public enum EstadoNotificacion { PENDIENTE, ENVIADA, FALLIDA }
 
+/// <summary>
+/// A qué se refiere un aviso. SOLICITUD es para los eventos de M5 previos a que
+/// exista el viaje (VIAJE_SOLICITADO, SOLICITUD_CANCELADA, BUSQUEDA_SIN_CONDUCTOR).
+/// Los tickets de soporte no la usan: tienen su propio tipo de referencia.
+/// </summary>
 [JsonConverter(typeof(EnumContrato<TipoReferencia>))]
-public enum TipoReferencia { VIAJE, RESERVA, PAGO }
+public enum TipoReferencia { VIAJE, RESERVA, PAGO, SOLICITUD }
 
 [JsonConverter(typeof(EnumContrato<ResultadoIntento>))]
 public enum ResultadoIntento { EXITO, ERROR }
@@ -41,6 +46,8 @@ public enum TipoVehiculo { AUTO, MOTO }
 public enum TipoEvento
 {
     VIAJE_SOLICITADO,
+    SOLICITUD_CANCELADA,
+    BUSQUEDA_SIN_CONDUCTOR,
     VIAJE_ASIGNADO,
     VIAJE_ARRIBO_CONDUCTOR,
     VIAJE_INICIADO,
@@ -54,7 +61,9 @@ public enum TipoEvento
     RESERVA_CANCELADA,
     RESERVA_VENCIDA,
     PAGO_CAPTURADO,
-    REINTEGRO_REGISTRADO
+    PAGO_FALLIDO,
+    REINTEGRO_REGISTRADO,
+    LIQUIDACION_TRANSFERIDA
 }
 
 /// <summary>De dónde salió la notificación (dato interno, no está en el contrato).</summary>

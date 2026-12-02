@@ -108,11 +108,19 @@ paths:
 
         Qué avisa cada tipo y quién lo envía:
         - `VIAJE_*`: M5 informa `VIAJE_SOLICITADO` y `VIAJE_ASIGNADO`; M6 informa
-          el resto. Requieren `viajeId`.
+          el resto. Requieren `viajeId`, salvo `VIAJE_SOLICITADO`, que acepta
+          `solicitudId` en su lugar porque el viaje todavía no existe.
+        - `SOLICITUD_CANCELADA` y `BUSQUEDA_SIN_CONDUCTOR`: M5. Requieren `solicitudId`.
         - `RESERVA_*`: M9. Requieren `reservaId`. `RESERVA_RECORDATORIO` lo
           emite M9 en el momento en que corresponde avisar; M8 no agenda nada.
-        - `PAGO_CAPTURADO` y `REINTEGRO_REGISTRADO`: M7. Requieren `pagoId` y
-          `viajeId`. Disparan el comprobante.
+          `RESERVA_CREADA` se registra pero no genera aviso, porque M9 confirma
+          automáticamente y `RESERVA_CONFIRMADA` llega casi a la vez.
+        - `PAGO_CAPTURADO`, `PAGO_FALLIDO` y `REINTEGRO_REGISTRADO`: M7. Requieren
+          `pagoId` y además `viajeId` o `reservaId` (un cargo por cancelación de
+          reserva no tiene viaje). `PAGO_CAPTURADO` y `REINTEGRO_REGISTRADO`
+          disparan el comprobante.
+        - `LIQUIDACION_TRANSFERIDA`: M7. Requiere `pagoId` (el identificador de
+          la transferencia) y avisa al conductor.
         - `VIAJE_FINALIZADO` también puede disparar el comprobante si M7 todavía
           no informó el pago.
       security:
@@ -1188,9 +1196,14 @@ components:
       description: |
         Hitos que M8 sabe procesar. Los de viaje cubren RF-8.1 y los de reserva
         RF-8.2 (`RESERVA_VENCIDA` es el aviso de reserva que no se pudo cumplir,
-        RF-9.11). Los de pago disparan el comprobante (RF-8.4).
+        RF-9.11). `PAGO_CAPTURADO` y `REINTEGRO_REGISTRADO` disparan el
+        comprobante (RF-8.4). `SOLICITUD_CANCELADA`, `BUSQUEDA_SIN_CONDUCTOR`,
+        `PAGO_FALLIDO` y `LIQUIDACION_TRANSFERIDA` se sumaron en el catálogo
+        común con M5 y M7.
       enum:
         - VIAJE_SOLICITADO
+        - SOLICITUD_CANCELADA
+        - BUSQUEDA_SIN_CONDUCTOR
         - VIAJE_ASIGNADO
         - VIAJE_ARRIBO_CONDUCTOR
         - VIAJE_INICIADO
@@ -1204,7 +1217,9 @@ components:
         - RESERVA_CANCELADA
         - RESERVA_VENCIDA
         - PAGO_CAPTURADO
+        - PAGO_FALLIDO
         - REINTEGRO_REGISTRADO
+        - LIQUIDACION_TRANSFERIDA
 
     ModuloOrigen:
       type: string
@@ -1215,9 +1230,11 @@ components:
       additionalProperties: false
       required: [usuarioId, rol]
       description: |
-        A quién avisar. El contacto lo informa quien emite el evento, porque M8
-        no consulta a otros módulos para obtenerlo. Si no hay ningún contacto que
-        sirva para los canales disponibles, la notificación queda en `FALLIDA`.
+        A quién avisar. `email` y `telefono` son opcionales: si el evento no los
+        trae, M8 usa el último contacto que conoce de ese `usuarioId`. `PUSH` se
+        direcciona por `usuarioId` y no necesita contacto, así que sin email ni
+        teléfono el aviso sale por `PUSH`. Solo queda en `FALLIDA` si
+        `canalesPreferidos` pide únicamente canales para los que no hay contacto.
       properties:
         usuarioId:
           type: string
@@ -1275,6 +1292,7 @@ components:
         - required: [viajeId]
         - required: [reservaId]
         - required: [pagoId]
+        - required: [solicitudId]
       properties:
         eventoId:
           type: string
@@ -1296,6 +1314,13 @@ components:
         pagoId:
           type: string
           format: uuid
+        solicitudId:
+          type: string
+          format: uuid
+          description: |
+            Solicitud de M5. Los eventos de M5 previos a la creación del viaje
+            (`VIAJE_SOLICITADO`, `SOLICITUD_CANCELADA`, `BUSQUEDA_SIN_CONDUCTOR`)
+            se identifican con ella.
         destinatarios:
           type: array
           minItems: 1
@@ -1335,6 +1360,21 @@ components:
           type: string
           format: uuid
 
+    ReferenciaNotificacion:
+      type: object
+      additionalProperties: false
+      required: [tipo, id]
+      description: |
+        Igual que `Referencia`, más `SOLICITUD` para los avisos de M5 previos al
+        viaje. Los tickets de soporte siguen usando `Referencia`.
+      properties:
+        tipo:
+          type: string
+          enum: [VIAJE, RESERVA, PAGO, SOLICITUD]
+        id:
+          type: string
+          format: uuid
+
     NotificacionNueva:
       type: object
       additionalProperties: false
@@ -1356,7 +1396,7 @@ components:
           minLength: 1
           maxLength: 1000
         referencia:
-          $ref: '#/components/schemas/Referencia'
+          $ref: '#/components/schemas/ReferenciaNotificacion'
 
     Notificacion:
       type: object
@@ -1385,7 +1425,7 @@ components:
           minimum: 0
           description: Cantidad de intentos realizados.
         referencia:
-          $ref: '#/components/schemas/Referencia'
+          $ref: '#/components/schemas/ReferenciaNotificacion'
         creadoEn:
           type: string
           format: date-time

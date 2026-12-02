@@ -218,7 +218,7 @@ public sealed class NotificacionesController : ControllerBase
         if (string.IsNullOrWhiteSpace(s.Asunto) || s.Asunto.Length > 150) errores.Add("'asunto' es obligatorio y tiene hasta 150 caracteres.");
         if (string.IsNullOrWhiteSpace(s.Mensaje) || s.Mensaje.Length > 1000) errores.Add("'mensaje' es obligatorio y tiene hasta 1000 caracteres.");
         if (s.Referencia is { } r && (r.Tipo is null || r.Id is null || r.Id == Guid.Empty))
-            errores.Add("'referencia' necesita 'tipo' (VIAJE, RESERVA o PAGO) e 'id'.");
+            errores.Add("'referencia' necesita 'tipo' (VIAJE, RESERVA, PAGO o SOLICITUD) e 'id'.");
         return errores;
     }
 }

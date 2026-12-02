@@ -38,7 +38,9 @@ public sealed class ReaccionHistorialViajes : IReaccionEvento
 
     public async Task ReaccionarAsync(EventoEntrada evento, CancellationToken ct)
     {
-        if (evento.Tipo is not { } tipo || !Soportados.TryGetValue(tipo, out var tipoContrato))
+        // Sin viajeId no hay nada que historiar: es un VIAJE_SOLICITADO de M5 que
+        // solo trae solicitudId (el viaje todavía no existe).
+        if (evento.Tipo is not { } tipo || !Soportados.TryGetValue(tipo, out var tipoContrato) || evento.ViajeId is null)
         {
             return;
         }

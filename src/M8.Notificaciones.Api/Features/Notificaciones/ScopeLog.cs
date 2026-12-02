@@ -17,6 +17,7 @@ public static class ScopeLog
         if (e.ViajeId is { } viajeId) scope["ViajeId"] = viajeId;
         if (e.ReservaId is { } reservaId) scope["ReservaId"] = reservaId;
         if (e.PagoId is { } pagoId) scope["PagoId"] = pagoId;
+        if (e.SolicitudId is { } solicitudId) scope["SolicitudId"] = solicitudId;
         return scope;
     }
 
@@ -31,6 +32,7 @@ public static class ScopeLog
             {
                 Dominio.TipoReferencia.VIAJE => "ViajeId",
                 Dominio.TipoReferencia.RESERVA => "ReservaId",
+                Dominio.TipoReferencia.SOLICITUD => "SolicitudId",
                 _ => "PagoId"
             };
             scope[clave] = id;
