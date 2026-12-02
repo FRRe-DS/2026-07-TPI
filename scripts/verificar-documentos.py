@@ -133,7 +133,7 @@ class EmisorOidcEfimero:
         self.puerto = puerto
         self.emisor = emisor.rstrip("/")
         self.jwks_host = jwks_host
-        self.kid = "m8-doc-e2e"
+        self.kid = f"m8-doc-e2e-{uuid.uuid4().hex[:8]}"
         self._tmpdir = tempfile.TemporaryDirectory(prefix="m8-oidc-")
         self._key_path = Path(self._tmpdir.name) / "private.pem"
         self._server: HTTPServer | None = None
@@ -255,6 +255,25 @@ def obtener_token_keycloak(keycloak_url: str, client_id: str, client_secret: str
     token = data.get("access_token")
     exigir(isinstance(token, str) and len(token) > 0, "Keycloak no devolvió access_token.")
     return token
+
+
+def esperar_consumidor_rabbitmq(
+    rabbit_url: str,
+    user: str,
+    password: str,
+    cola: str = "m8.eventos",
+    timeout_s: float = 30.0,
+) -> None:
+    cred = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+    url = f"{rabbit_url.rstrip('/')}/api/queues/%2F/{urllib.parse.quote(cola, safe='')}"
+
+    def comprobar() -> None:
+        status, _, resp = http_json("GET", url, headers={"Authorization": f"Basic {cred}"})
+        exigir(status == 200 and isinstance(resp, dict), f"Cola '{cola}' no disponible todavía (HTTP {status}).")
+        consumidores = resp.get("consumers") or 0
+        exigir(consumidores > 0, f"Cola '{cola}' sin consumidores activos todavía.")
+
+    esperar(f"consumidor activo en cola RabbitMQ '{cola}'", comprobar, timeout_s=timeout_s)
 
 
 def publicar_en_rabbitmq(
@@ -431,6 +450,11 @@ def main() -> int:
             headers={**auth_headers, "Idempotency-Key": idem_qr},
             payload=qr_payload,
         )
+        if st_qr1 == 401 and args.oidc_efimero:
+            raise ErrorVerificacion(
+                "Generar QR devolvió HTTP 401 con --oidc-efimero: m8-api puede tener en caché la clave JWKS "
+                "de una corrida efímera anterior. Ejecutá 'docker compose restart m8-api' y volvé a intentar."
+            )
         exigir(st_qr1 == 201, f"Generar QR devolvió HTTP {st_qr1}: {qr1}")
         exigir("no-store" in hdr_qr1.get("cache-control", "").lower(), f"Falta Cache-Control: no-store ({hdr_qr1})")
         exigir(isinstance(qr1, dict) and bool(qr1.get("token")), f"Respuesta de QR sin token: {qr1}")
@@ -523,6 +547,12 @@ def main() -> int:
             },
         }
 
+        esperar_consumidor_rabbitmq(
+            args.rabbit_url,
+            args.rabbit_user,
+            args.rabbit_password,
+            timeout_s=args.timeout,
+        )
         publicar_en_rabbitmq(
             args.rabbit_url,
             args.rabbit_user,
