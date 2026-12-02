@@ -120,6 +120,36 @@ public class QrService : IQrService
 
     public async Task<ResultadoValidacionQr> ConsumirAsync(string token, Guid viajeId)
     {
+        using var span = Telemetria.Trazas.StartActivity("m8.qr.validar");
+        try
+        {
+            var resultado = await ConsumirInternoAsync(token, viajeId);
+            var etiqueta = resultado.Estado switch
+            {
+                EstadoValidacionQr.Exito => "exito",
+                EstadoValidacionQr.NoExiste => "no_existe",
+                EstadoValidacionQr.YaUsado => "ya_usado",
+                EstadoValidacionQr.Reemplazado => "reemplazado",
+                EstadoValidacionQr.Expirado => "expirado",
+                EstadoValidacionQr.ViajeNoCoincide => "viaje_no_coincide",
+                _ => "desconocido"
+            };
+            span?.SetTag("m8.resultado", etiqueta);
+            Telemetria.QrValidado(etiqueta);
+            return resultado;
+        }
+        catch
+        {
+            span?.SetStatus(ActivityStatusCode.Error);
+            span?.SetTag("m8.resultado", "fallido");
+            _telemetria?.Logs.LogWarning("QR: validación fallida en redis");
+            Telemetria.QrValidado("fallido");
+            throw;
+        }
+    }
+
+    private async Task<ResultadoValidacionQr> ConsumirInternoAsync(string token, Guid viajeId)
+    {
         var db = _redis.GetDatabase();
         var tokenKey = $"qr:token:{Hash(token)}";
 
