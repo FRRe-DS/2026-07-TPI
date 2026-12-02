@@ -10,6 +10,16 @@ public sealed class OpcionesNotificaciones
     /// <summary>Canal que se usa cuando el destinatario no indica canales preferidos.</summary>
     public Canal CanalPorDefecto { get; set; } = Canal.EMAIL;
 
+    /// <summary>
+    /// Tipos de evento que M8 registra (idempotencia, historial) pero que no generan
+    /// aviso. Null = solo RESERVA_CREADA: M9 confirma las reservas automáticamente y
+    /// emite RESERVA_CREADA y RESERVA_CONFIRMADA casi juntos (catálogo común, sección 5).
+    /// </summary>
+    public TipoEvento[]? TiposSinAviso { get; set; }
+
+    public bool GeneraAviso(TipoEvento tipo) =>
+        !(TiposSinAviso ?? new[] { TipoEvento.RESERVA_CREADA }).Contains(tipo);
+
     public OpcionesEnvio Envio { get; set; } = new();
     public OpcionesSmtp Smtp { get; set; } = new();
     public OpcionesSimulacion Simulacion { get; set; } = new();

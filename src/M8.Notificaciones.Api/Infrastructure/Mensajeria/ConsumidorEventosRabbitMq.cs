@@ -15,7 +15,8 @@ namespace M8.Notificaciones.Api.Infrastructure.Mensajeria;
 ///
 /// Topología que declara al arrancar (idempotente: si ya existe, no cambia nada):
 ///   exchange "movilidad.eventos" (topic, durable)
-///     └─ binding viaje.# / reserva.# / pago.# / reintegro.#
+///     └─ binding viaje.# / reserva.# / pago.# / reintegro.# / solicitud.# /
+///        busqueda.# / liquidacion.# / trip.# / trips.#  (trip.* = sobre de M6, ver AdaptadorEventosM6)
 ///         └─ cola "m8.eventos" (quorum, durable, x-delivery-limit)
 ///              └─ dead-letter → exchange "m8.eventos.dlx" → cola "m8.eventos.dlq"
 ///
@@ -165,7 +166,30 @@ public sealed class ConsumidorEventosRabbitMq : BackgroundService
         EventoEntrada? evento;
         try
         {
-            evento = JsonSerializer.Deserialize<EventoEntrada>(entrega.Body.Span, Json);
+            using var documento = JsonDocument.Parse(entrega.Body);
+            if (AdaptadorEventosM6.EsSobreM6(documento.RootElement))
+            {
+                // Evento de M6 con su sobre en inglés (EventEnvelope): se traduce.
+                var traduccion = AdaptadorEventosM6.Traducir(documento.RootElement);
+                switch (traduccion.Resultado)
+                {
+                    case AdaptadorEventosM6.Resultado.Ignorado:
+                        _logger.LogInformation("Evento de M6 sin aviso asociado ({RoutingKey}): se confirma sin procesar", entrega.RoutingKey);
+                        await canal.BasicAckAsync(entrega.DeliveryTag, multiple: false, ct);
+                        return;
+                    case AdaptadorEventosM6.Resultado.Invalido:
+                        span?.SetStatus(ActivityStatusCode.Error);
+                        _telemetria?.Logs.LogWarning("RabbitMQ: evento de M6 inválido");
+                        _logger.LogWarning("Evento de M6 descartado a la cola de errores: {Error}", traduccion.Error);
+                        await canal.BasicNackAsync(entrega.DeliveryTag, multiple: false, requeue: false, ct);
+                        return;
+                }
+                evento = traduccion.Evento;
+            }
+            else
+            {
+                evento = documento.RootElement.Deserialize<EventoEntrada>(Json);
+            }
         }
         catch (JsonException)
         {
@@ -180,7 +204,7 @@ public sealed class ConsumidorEventosRabbitMq : BackgroundService
         {
             await using var scope = _scopes.CreateAsyncScope();
             var ingesta = scope.ServiceProvider.GetRequiredService<IngestaEventos>();
-            var resultado = await ingesta.ProcesarAsync(evento, Via, ct);
+            var resultado = await ingesta.ProcesarAsync(evento, Via, ct, entrega.BasicProperties.AppId);
 
             switch (resultado.Estado)
             {

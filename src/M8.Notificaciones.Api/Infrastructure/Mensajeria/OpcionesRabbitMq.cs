@@ -27,7 +27,12 @@ public sealed class OpcionesRabbitMq
     public string ExchangeErrores { get; set; } = "m8.eventos.dlx";
     public string ColaErrores { get; set; } = "m8.eventos.dlq";
 
-    /// <summary>Claves de enrutamiento que escucha M8. Null = viaje.#, reserva.#, pago.#, reintegro.#</summary>
+    /// <summary>
+    /// Claves de enrutamiento que escucha M8. Null = las de <see cref="ClavesPorDefecto"/>:
+    /// las del catálogo común (viaje, reserva, pago, reintegro, solicitud, busqueda,
+    /// liquidacion) y las de M6 con su sobre en inglés (trip.#; trips.# por si acaso,
+    /// porque en el catálogo M6 escribió "trips." y su contrato dice "trip.").
+    /// </summary>
     public string[]? ClavesEnrutamiento { get; set; }
 
     /// <summary>Cuántos mensajes sin confirmar puede tener M8 a la vez.</summary>
@@ -36,5 +41,10 @@ public sealed class OpcionesRabbitMq
     /// <summary>Reentregas máximas de un mensaje que falla por un error transitorio antes de ir a la cola de errores.</summary>
     public int LimiteEntregas { get; set; } = 5;
 
-    public string[] Claves() => ClavesEnrutamiento is { Length: > 0 } c ? c : new[] { "viaje.#", "reserva.#", "pago.#", "reintegro.#" };
+    public static readonly string[] ClavesPorDefecto =
+    {
+        "viaje.#", "reserva.#", "pago.#", "reintegro.#", "solicitud.#", "busqueda.#", "liquidacion.#", "trip.#", "trips.#"
+    };
+
+    public string[] Claves() => ClavesEnrutamiento is { Length: > 0 } c ? c : ClavesPorDefecto;
 }

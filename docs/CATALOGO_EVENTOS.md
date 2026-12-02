@@ -13,7 +13,7 @@ M8 recibe los hitos de M5, M6, M7 y M9 **por dos caminos con el mismo formato** 
 |---|---|---|---|
 | Exchange común de hitos | `movilidad.eventos` | `topic`, durable | Cualquiera (declaración idempotente). M8 lo declara al arrancar. |
 | Cola de M8 | `m8.eventos` | `quorum`, durable, `x-delivery-limit = 5` | M8 |
-| Bindings de M8 | `viaje.#`, `reserva.#`, `pago.#`, `reintegro.#` | — | M8 |
+| Bindings de M8 | `viaje.#`, `reserva.#`, `pago.#`, `reintegro.#`, `solicitud.#`, `busqueda.#`, `liquidacion.#`, `trip.#`, `trips.#` | — | M8 |
 | Exchange de errores | `m8.eventos.dlx` | `fanout`, durable | M8 |
 | Cola de errores (DLQ) | `m8.eventos.dlq` | durable | M8 |
 
@@ -25,23 +25,45 @@ M8 recibe los hitos de M5, M6, M7 y M9 **por dos caminos con el mismo formato** 
 
 | `tipo` | Emite | Routing key | Identificadores obligatorios |
 |---|---|---|---|
-| `VIAJE_SOLICITADO` | M5 | `viaje.solicitado` | `viajeId` |
+| `VIAJE_SOLICITADO` | M5 | `viaje.solicitado` | `solicitudId` o `viajeId` |
+| `SOLICITUD_CANCELADA` | M5 | `solicitud.cancelada` | `solicitudId` |
+| `BUSQUEDA_SIN_CONDUCTOR` | M5 | `busqueda.sin.conductor` | `solicitudId` |
 | `VIAJE_ASIGNADO` | M5 | `viaje.asignado` | `viajeId` |
 | `VIAJE_ARRIBO_CONDUCTOR` | M6 | `viaje.arribo.conductor` | `viajeId` |
 | `VIAJE_INICIADO` | M6 | `viaje.iniciado` | `viajeId` |
 | `VIAJE_CANCELADO` | M6 | `viaje.cancelado` | `viajeId` |
 | `VIAJE_FINALIZADO` | M6 | `viaje.finalizado` | `viajeId` |
-| `RESERVA_CREADA` | M9 | `reserva.creada` | `reservaId` |
+| `RESERVA_CREADA` | M9 | `reserva.creada` | `reservaId` (se registra, no genera aviso: ver abajo) |
 | `RESERVA_MODIFICADA` | M9 | `reserva.modificada` | `reservaId` |
 | `RESERVA_CONFIRMADA` | M9 | `reserva.confirmada` | `reservaId` |
 | `RESERVA_RECORDATORIO` | M9 | `reserva.recordatorio` | `reservaId` |
 | `RESERVA_ACTIVADA` | M9 | `reserva.activada` | `reservaId` |
 | `RESERVA_CANCELADA` | M9 | `reserva.cancelada` | `reservaId` |
 | `RESERVA_VENCIDA` | M9 | `reserva.vencida` | `reservaId` |
-| `PAGO_CAPTURADO` | M7 | `pago.capturado` | `pagoId` y `viajeId` |
-| `REINTEGRO_REGISTRADO` | M7 | `reintegro.registrado` | `pagoId` y `viajeId` |
+| `PAGO_CAPTURADO` | M7 | `pago.capturado` | `pagoId` y (`viajeId` o `reservaId`) |
+| `PAGO_FALLIDO` | M7 | `pago.fallido` | `pagoId` y (`viajeId` o `reservaId`) |
+| `REINTEGRO_REGISTRADO` | M7 | `reintegro.registrado` | `pagoId` y (`viajeId` o `reservaId`) |
+| `LIQUIDACION_TRANSFERIDA` | M7 | `liquidacion.transferida` | `pagoId` (id de la transferencia) |
 
 (M8 no depende de la routing key para decidir nada: lee el `tipo` del cuerpo. La clave solo sirve para enrutar.)
+
+**Tipos sin aviso:** `Notificaciones:TiposSinAviso` (por defecto `RESERVA_CREADA`) lista los tipos que M8 registra pero no avisa. M9 confirma las reservas en forma automática y emite `RESERVA_CREADA` y `RESERVA_CONFIRMADA` casi juntos; avisar los dos sería un duplicado.
+
+**Contactos:** M5, M6, M7 y M9 informaron que no tienen email ni teléfono de los usuarios; mandan solo `usuarioId` y `rol`. M8 usa el último contacto conocido de ese usuario y, si no hay, avisa por `PUSH` (que solo necesita el `usuarioId`). Consultar el contacto a M2 (clientes) y M3 (conductores) queda pendiente de que esos módulos habiliten el rol `SERVICIO` en sus consultas.
+
+### Eventos de M6 con su propio formato
+
+M6 (Grupos 5 y 12) publica en `movilidad.eventos` con su sobre `EventEnvelope`, en inglés, y routing keys `trip.*`. M8 los acepta por la misma cola: si el mensaje trae `eventType`, lo traduce `AdaptadorEventosM6` antes de la ingesta (misma idempotencia, por `eventId`).
+
+| `eventType` de M6 | Se procesa como | Destinatarios |
+|---|---|---|
+| `TripCreated` | No genera aviso (la asignación la avisa M5 con `VIAJE_ASIGNADO`) | — |
+| `DriverArrived` | `VIAJE_ARRIBO_CONDUCTOR` | `payload.clientId` (CLIENTE) y `payload.driverId` (CONDUCTOR) |
+| `TripStarted` | `VIAJE_INICIADO` | ídem |
+| `TripCompleted` | `VIAJE_FINALIZADO` | ídem |
+| `TripCancelled` | `VIAJE_CANCELADO`, con `reason` y `detail` en `detalle.motivo` | ídem |
+
+`tripId` pasa a `viajeId` y `vehicleType` (`CAR`/`MOTORCYCLE`) a `detalle.tipoVehiculo` (`AUTO`/`MOTO`). Un `eventType` desconocido o un sobre sin `eventId`, `tripId` u `occurredAt` válidos va a la DLQ.
 
 Ejemplo:
 

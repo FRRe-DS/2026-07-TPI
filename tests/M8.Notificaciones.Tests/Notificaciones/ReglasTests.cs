@@ -38,8 +38,8 @@ public class ReglasTests
         var reservaSinId = Eventos.Reserva() with { ReservaId = null, ViajeId = Guid.NewGuid() };
         Assert.Contains(ValidadorEvento.Validar(reservaSinId), e => e.Contains("reservaId"));
 
-        var pagoSinViaje = Eventos.Pago() with { ViajeId = null };
-        Assert.Contains(ValidadorEvento.Validar(pagoSinViaje), e => e.Contains("'pagoId' y 'viajeId'"));
+        var pagoSinViajeNiReserva = Eventos.Pago() with { ViajeId = null };
+        Assert.Contains(ValidadorEvento.Validar(pagoSinViajeNiReserva), e => e.Contains("'pagoId' y además 'viajeId' o 'reservaId'"));
     }
 
     [Theory]

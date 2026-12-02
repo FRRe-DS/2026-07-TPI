@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 
 namespace M8.Notificaciones.Api.Features.Eventos.Dtos;
@@ -22,7 +23,13 @@ public sealed record EventoEntrada(
     Guid? ReservaId,
     Guid? PagoId,
     IReadOnlyList<DestinatarioEntrada>? Destinatarios,
-    DetalleEventoEntrada? Detalle);
+    DetalleEventoEntrada? Detalle,
+    // Pedido de M5: la solicitud existe antes que el viaje (VIAJE_SOLICITADO,
+    // SOLICITUD_CANCELADA, BUSQUEDA_SIN_CONDUCTOR). Va al final y no se escribe
+    // si es null para que el hash de idempotencia de los eventos que no la traen
+    // siga siendo el mismo que antes del cambio.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Guid? SolicitudId = null);
 
 /// <summary>A quién avisar. El contacto lo informa quien emite el evento.</summary>
 public sealed record DestinatarioEntrada(

@@ -28,17 +28,12 @@ public static partial class ValidadorEvento
         if (e.Origen is null) errores.Add("Falta 'origen' (M5, M6, M7 o M9).");
         if (e.OcurridoEn is null) errores.Add("Falta 'ocurridoEn' (fecha y hora ISO 8601).");
 
-        if (Vacio(e.ViajeId) && Vacio(e.ReservaId) && Vacio(e.PagoId))
-            errores.Add("El evento debe traer al menos uno de 'viajeId', 'reservaId' o 'pagoId'.");
+        if (Vacio(e.ViajeId) && Vacio(e.ReservaId) && Vacio(e.PagoId) && Vacio(e.SolicitudId))
+            errores.Add("El evento debe traer al menos uno de 'viajeId', 'reservaId', 'pagoId' o 'solicitudId'.");
 
         if (e.Tipo is { } tipo)
         {
-            if (EsDeViaje(tipo) && Vacio(e.ViajeId))
-                errores.Add($"{tipo} requiere 'viajeId'.");
-            if (EsDeReserva(tipo) && Vacio(e.ReservaId))
-                errores.Add($"{tipo} requiere 'reservaId'.");
-            if (EsDePago(tipo) && (Vacio(e.PagoId) || Vacio(e.ViajeId)))
-                errores.Add($"{tipo} requiere 'pagoId' y 'viajeId'.");
+            ValidarIdentificadores(tipo, e, errores);
         }
 
         // "destinatarios" es obligatorio en el contrato, pero lo aceptamos ausente
@@ -87,9 +82,55 @@ public static partial class ValidadorEvento
             errores.Add($"'{ruta}.canalesPreferidos' no puede repetir canales.");
     }
 
+    /// <summary>
+    /// Qué identificador exige cada tipo (acuerdos del catálogo común con M5, M7 y M9):
+    ///  - VIAJE_SOLICITADO: viajeId o solicitudId (M5 lo emite antes de que exista el viaje).
+    ///  - SOLICITUD_CANCELADA y BUSQUEDA_SIN_CONDUCTOR: solicitudId.
+    ///  - Resto de VIAJE_*: viajeId.
+    ///  - RESERVA_*: reservaId.
+    ///  - PAGO_CAPTURADO, PAGO_FALLIDO y REINTEGRO_REGISTRADO: pagoId y además viajeId o
+    ///    reservaId (un cargo por cancelación de reserva no tiene viaje).
+    ///  - LIQUIDACION_TRANSFERIDA: pagoId (la transferencia al conductor no es de un viaje).
+    /// </summary>
+    private static void ValidarIdentificadores(TipoEvento tipo, EventoEntrada e, List<string> errores)
+    {
+        if (tipo == TipoEvento.VIAJE_SOLICITADO)
+        {
+            if (Vacio(e.ViajeId) && Vacio(e.SolicitudId))
+                errores.Add($"{tipo} requiere 'solicitudId' o 'viajeId'.");
+        }
+        else if (EsDeSolicitud(tipo))
+        {
+            if (Vacio(e.SolicitudId)) errores.Add($"{tipo} requiere 'solicitudId'.");
+        }
+        else if (EsDeViaje(tipo))
+        {
+            if (Vacio(e.ViajeId)) errores.Add($"{tipo} requiere 'viajeId'.");
+        }
+        else if (EsDeReserva(tipo))
+        {
+            if (Vacio(e.ReservaId)) errores.Add($"{tipo} requiere 'reservaId'.");
+        }
+        else if (tipo == TipoEvento.LIQUIDACION_TRANSFERIDA)
+        {
+            if (Vacio(e.PagoId)) errores.Add($"{tipo} requiere 'pagoId'.");
+        }
+        else if (EsDePago(tipo))
+        {
+            if (Vacio(e.PagoId) || (Vacio(e.ViajeId) && Vacio(e.ReservaId)))
+                errores.Add($"{tipo} requiere 'pagoId' y además 'viajeId' o 'reservaId'.");
+        }
+    }
+
     public static bool EsDeViaje(TipoEvento t) => t.ToString().StartsWith("VIAJE_", StringComparison.Ordinal);
     public static bool EsDeReserva(TipoEvento t) => t.ToString().StartsWith("RESERVA_", StringComparison.Ordinal);
-    public static bool EsDePago(TipoEvento t) => t is TipoEvento.PAGO_CAPTURADO or TipoEvento.REINTEGRO_REGISTRADO;
+
+    /// <summary>Eventos de M7: pagos, reintegros y liquidaciones.</summary>
+    public static bool EsDePago(TipoEvento t) =>
+        t is TipoEvento.PAGO_CAPTURADO or TipoEvento.PAGO_FALLIDO or TipoEvento.REINTEGRO_REGISTRADO or TipoEvento.LIQUIDACION_TRANSFERIDA;
+
+    /// <summary>Eventos de M5 sobre la solicitud, antes de que haya viaje.</summary>
+    public static bool EsDeSolicitud(TipoEvento t) => t is TipoEvento.SOLICITUD_CANCELADA or TipoEvento.BUSQUEDA_SIN_CONDUCTOR;
 
     public static bool TryZonaHoraria(string id, out TimeZoneInfo? zona)
     {

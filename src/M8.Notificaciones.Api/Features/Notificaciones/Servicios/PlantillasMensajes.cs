@@ -26,6 +26,9 @@ public static class PlantillasMensajes
             TipoEvento.VIAJE_SOLICITADO => esCliente
                 ? ("Recibimos tu solicitud de viaje", $"Estamos buscando un conductor para tu viaje{tramo}.")
                 : ("Nueva solicitud de viaje", $"Hay una nueva solicitud de viaje{tramo}."),
+            TipoEvento.SOLICITUD_CANCELADA => ("Solicitud de viaje cancelada", $"Se canceló tu solicitud de viaje{tramo}.{motivo}"),
+            TipoEvento.BUSQUEDA_SIN_CONDUCTOR => ("No encontramos conductor",
+                $"No encontramos un conductor disponible para tu viaje{tramo}. Podés volver a intentarlo en unos minutos.{motivo}"),
             TipoEvento.VIAJE_ASIGNADO => esCliente
                 ? ("Tu viaje tiene conductor", $"Un conductor aceptó tu viaje{tramo} y está en camino.")
                 : ("Viaje asignado", $"Se te asignó un viaje{tramo}. Dirigite al punto de retiro."),
@@ -46,8 +49,11 @@ public static class PlantillasMensajes
             TipoEvento.RESERVA_CANCELADA => ("Reserva cancelada", $"Tu reserva{tramo}{fecha} fue cancelada.{motivo}"),
             TipoEvento.RESERVA_VENCIDA => ("No pudimos cumplir tu reserva", $"Tu reserva{tramo}{fecha} no pudo realizarse.{motivo}"),
 
-            TipoEvento.PAGO_CAPTURADO => ("Pago registrado", $"Registramos el pago de tu viaje.{importe} Tu comprobante va a estar disponible en breve."),
-            TipoEvento.REINTEGRO_REGISTRADO => ("Reintegro registrado", $"Registramos un reintegro a tu favor.{importe}"),
+            TipoEvento.PAGO_CAPTURADO => ("Pago registrado", $"Registramos tu pago.{importe} Tu comprobante va a estar disponible en breve."),
+            TipoEvento.PAGO_FALLIDO => ("No pudimos cobrar tu pago",
+                $"El pago fue rechazado.{importe}{motivo} Revisá o actualizá tu medio de pago."),
+            TipoEvento.REINTEGRO_REGISTRADO => ("Reintegro registrado", $"Registramos un reintegro a tu favor.{importe}{motivo}"),
+            TipoEvento.LIQUIDACION_TRANSFERIDA => ("Liquidación transferida", $"Te transferimos la liquidación de tus viajes.{importe}"),
             _ => ("Novedad de tu viaje", "Hay una novedad sobre tu viaje.")
         };
         return (Recortar(r.Item1, 150), Recortar(r.Item2, 1000));
