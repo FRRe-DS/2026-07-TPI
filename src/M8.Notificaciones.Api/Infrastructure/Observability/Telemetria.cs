@@ -13,6 +13,8 @@ public sealed class Telemetria(ILogger<Telemetria> logger)
     private static readonly Meter Medidor = new(Nombre);
     private static readonly Counter<long> Notificaciones = Medidor.CreateCounter<long>("m8.notificaciones.finalizadas");
     private static readonly Counter<long> Qr = Medidor.CreateCounter<long>("m8.qr.finalizadas");
+    private static readonly Counter<long> QrValidaciones = Medidor.CreateCounter<long>("m8.qr.validaciones");
+    private static readonly Counter<long> Comprobantes = Medidor.CreateCounter<long>("m8.comprobantes.finalizados");
 
     // Categoría exclusiva para OTLP. Solo mensajes constantes y atributos acotados; nunca excepciones.
     internal ILogger Logs { get; } = logger;
@@ -34,6 +36,13 @@ public sealed class Telemetria(ILogger<Telemetria> logger)
 
     internal static void QrFinalizado(bool generado) => Qr.Add(1,
         new KeyValuePair<string, object?>("resultado", generado ? "generado" : "fallido"));
+
+    internal static void QrValidado(string resultado) => QrValidaciones.Add(1,
+        new KeyValuePair<string, object?>("resultado", resultado));
+
+    internal static void ComprobanteFinalizado(bool generado, bool reintentado) => Comprobantes.Add(1,
+        new("resultado", generado ? "generado" : "error"),
+        new("reintentado", reintentado ? "si" : "no"));
 
     internal static Activity? ContinuarRabbit(IDictionary<string, object?>? headers)
     {

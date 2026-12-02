@@ -195,6 +195,14 @@ $env:M8_TEST_REDIS    = "localhost:6379"
 dotnet test M8.Notificaciones.sln
 ```
 
+## 📄 Documentos (QR, Comprobantes PDF y Reenvío — TP3)
+
+El submódulo de **Documentos** implementa códigos QR temporales de un solo uso en Redis (`RF-8.3`), generación asíncrona de comprobantes PDF con QuestPDF a partir de eventos (`RF-8.4`, `RF-8.8`) y reenvío privado sin PII (`RF-8.5`, `RNF-19`), con telemetría en OpenTelemetry/Grafana (`RNF-14`), verificación E2E en Docker (`RNF-04`, `RNF-07`) y pruebas de carga reproducibles (`RNF-16`).
+
+- Guía técnica completa, decisiones y comandos de prueba: [`docs/DOCUMENTOS.md`](docs/DOCUMENTOS.md)
+- Evidencia E2E en Docker (QuestPDF en Linux + Mailpit): [`docs/evidencias/verificar-documentos-salida.txt`](docs/evidencias/verificar-documentos-salida.txt)
+- Reporte de performance y consumo de recursos: [`docs/evidencias/performance-documentos.md`](docs/evidencias/performance-documentos.md)
+
 ## 📄 Contrato de la API
 
 El contrato OpenAPI de M8 está en [`docs/m8-openapi.yaml`](docs/m8-openapi.yaml) (idéntico al de `FRRe-DS/2026-TPI/contratos/m8_notificaciones/openapi.yml`).

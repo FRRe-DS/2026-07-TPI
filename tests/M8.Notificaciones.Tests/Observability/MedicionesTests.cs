@@ -206,7 +206,12 @@ public class MedicionesTests
         if (falla)
             await Assert.ThrowsAsync<InvalidOperationException>(() => qr.GenerarAsync(Guid.NewGuid(), Guid.NewGuid(), 60));
         else
-            Assert.StartsWith("data:image/png;base64,", (await qr.GenerarAsync(Guid.NewGuid(), Guid.NewGuid(), 60)).ImagenPng);
+        {
+            var imagen = (await qr.GenerarAsync(Guid.NewGuid(), Guid.NewGuid(), 60)).ImagenPng;
+            Assert.False(imagen.StartsWith("data:", StringComparison.OrdinalIgnoreCase));
+            var png = Convert.FromBase64String(imagen);
+            Assert.True(png.Length > 8 && png[0] == 0x89 && png[1] == 0x50 && png[2] == 0x4E && png[3] == 0x47);
+        }
 
         var (valor, etiquetas) = Assert.Single(muestras.Valores);
         Assert.Equal(1, valor);

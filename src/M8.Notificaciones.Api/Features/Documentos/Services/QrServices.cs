@@ -10,6 +10,8 @@ using StackExchange.Redis;
 
 namespace M8.Notificaciones.Api.Features.Documentos.Services;
 
+public sealed class ConflictoConcurrenciaQrException(string mensaje) : Exception(mensaje);
+
 public class QrService : IQrService
 {
     // Claves en Redis:
@@ -97,14 +99,14 @@ public class QrService : IQrService
                         ViajeId: viajeId,
                         Estado: "VIGENTE",
                         Token: token,
-                        ImagenPng: "data:image/png;base64," + Convert.ToBase64String(GenerarPng(token)),
+                        ImagenPng: Convert.ToBase64String(GenerarPng(token)),
                         ExpiraEn: expiraEn);
                     Telemetria.QrFinalizado(true);
                     return respuesta;
                 }
             }
 
-            throw new InvalidOperationException("No se pudo generar el QR por concurrencia, reintentar.");
+            throw new ConflictoConcurrenciaQrException("No se pudo generar el QR por concurrencia, reintentar.");
         }
         catch
         {
@@ -117,6 +119,36 @@ public class QrService : IQrService
     }
 
     public async Task<ResultadoValidacionQr> ConsumirAsync(string token, Guid viajeId)
+    {
+        using var span = Telemetria.Trazas.StartActivity("m8.qr.validar");
+        try
+        {
+            var resultado = await ConsumirInternoAsync(token, viajeId);
+            var etiqueta = resultado.Estado switch
+            {
+                EstadoValidacionQr.Exito => "exito",
+                EstadoValidacionQr.NoExiste => "no_existe",
+                EstadoValidacionQr.YaUsado => "ya_usado",
+                EstadoValidacionQr.Reemplazado => "reemplazado",
+                EstadoValidacionQr.Expirado => "expirado",
+                EstadoValidacionQr.ViajeNoCoincide => "viaje_no_coincide",
+                _ => "desconocido"
+            };
+            span?.SetTag("m8.resultado", etiqueta);
+            Telemetria.QrValidado(etiqueta);
+            return resultado;
+        }
+        catch
+        {
+            span?.SetStatus(ActivityStatusCode.Error);
+            span?.SetTag("m8.resultado", "fallido");
+            _telemetria?.Logs.LogWarning("QR: validación fallida en redis");
+            Telemetria.QrValidado("fallido");
+            throw;
+        }
+    }
+
+    private async Task<ResultadoValidacionQr> ConsumirInternoAsync(string token, Guid viajeId)
     {
         var db = _redis.GetDatabase();
         var tokenKey = $"qr:token:{Hash(token)}";
@@ -147,7 +179,17 @@ public class QrService : IQrService
         _ = tran.StringSetAsync(tokenKey, Serializar(usado), TtlRegistro);
         _ = tran.KeyDeleteAsync($"qr:viaje:{registro.ViajeId}");
 
-        if (!await tran.ExecuteAsync()) return new(EstadoValidacionQr.YaUsado);
+        if (!await tran.ExecuteAsync())
+        {
+            var actualJson = await db.StringGetAsync(tokenKey);
+            var actual = actualJson.HasValue ? Deserializar(actualJson.ToString()) : null;
+            return actual?.Estado switch
+            {
+                EstadoQr.Reemplazado => new(EstadoValidacionQr.Reemplazado),
+                EstadoQr.Usado => new(EstadoValidacionQr.YaUsado),
+                _ => new(EstadoValidacionQr.YaUsado)
+            };
+        }
 
         return new(EstadoValidacionQr.Exito, new ValidacionQr(registro.QrId, registro.ViajeId, ahora));
     }

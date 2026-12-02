@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Features.Eventos.Dtos;
 using M8.Notificaciones.Api.Features.Eventos.Entities;
 using M8.Notificaciones.Api.Features.Notificaciones;
+using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using M8.Notificaciones.Api.Features.Notificaciones.Entities;
 using M8.Notificaciones.Api.Features.Notificaciones.Servicios;
 using M8.Notificaciones.Api.Infrastructure.Idempotencia;
@@ -98,7 +100,7 @@ public sealed class IngestaEventos
             return CompararConExistente(existente, hash, via);
         }
 
-        // 3. Evento + notificaciones en una sola transacción (un solo SaveChanges).
+        // 3. Evento + notificaciones + comprobante en una sola transacción (un solo SaveChanges).
         var ahora = _reloj.Ahora();
         var ids = (e.Destinatarios ?? Array.Empty<DestinatarioEntrada>()).Select(d => d.UsuarioId!.Value).Distinct().ToList();
         var contactos = await _db.ContactosDestinatarios.AsNoTracking()
@@ -106,6 +108,11 @@ public sealed class IngestaEventos
             .ToDictionaryAsync(c => c.UsuarioId, ct);
 
         var notificaciones = _fabrica.DesdeEvento(e, contactos, ahora);
+        var existeComprobanteParaViaje = e.Tipo == TipoEvento.VIAJE_FINALIZADO
+            && e.ViajeId is { } viajeId
+            && await _db.Comprobantes.AsNoTracking().AnyAsync(c => c.ViajeId == viajeId, ct);
+        var comprobante = FabricaComprobantes.DesdeEvento(e, ahora, existeComprobanteParaViaje);
+
         var registro = new EventoRecibido
         {
             EventoId = eventoId,
@@ -120,6 +127,10 @@ public sealed class IngestaEventos
         var fallidasAlCrearse = notificaciones.Count(Telemetria.MarcarPrimeraFinalizacion);
         _db.EventosRecibidos.Add(registro);
         _db.Notificaciones.AddRange(notificaciones);
+        if (comprobante is not null)
+        {
+            _db.Comprobantes.Add(comprobante);
+        }
 
         try
         {

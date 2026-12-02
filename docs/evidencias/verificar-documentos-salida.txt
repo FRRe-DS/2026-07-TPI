@@ -1,0 +1,32 @@
+# Verificación E2E del submódulo de Documentos (M8)
+# Fecha UTC: 2026-12-02T01:22:04Z
+# API: http://host.docker.internal:8088 | RabbitMQ: http://host.docker.internal:15672 | Mailpit: http://host.docker.internal:8025
+
+==============================================================================
+1. SALUD DE LA API Y AUTENTICACIÓN
+==============================================================================
+[OK] GET /health: HTTP 200 ({'estado': 'ok'})
+[OK] Protección JWT: GET /api/v1/comprobantes sin token -> HTTP 401
+[OK] Token JWT: Obtenido vía emisor OIDC/JWKS efímero RS256 en :8080 (roles SERVICIO + OPERADOR)
+
+==============================================================================
+2. FLUJO QR (GENERAR -> IDEMPOTENCIA -> VALIDAR -> REVALIDAR)
+==============================================================================
+[OK] Generar QR: HTTP 201 | qrId=f9e9cf2d-0747-4fd5-a15f-944236b82161 | PNG=587 bytes (base64 puro) | Cache-Control=no-store
+[OK] Reintento idempotente QR: HTTP 201 | mismo qrId=f9e9cf2d-0747-4fd5-a15f-944236b82161 y mismo token
+[OK] Validar QR: HTTP 200 | qrId=f9e9cf2d-0747-4fd5-a15f-944236b82161 | usadoEn=2026-12-02T01:22:05.032579Z
+[OK] Revalidar QR usado: HTTP 409 | type=/errores/qr-usado
+
+==============================================================================
+3. COMPROBANTES PDF (RABBITMQ -> QUESTPDF EN LINUX -> REENVÍO -> MAILPIT)
+==============================================================================
+[OK] Publicar PAGO_CAPTURADO: Enrutado en 'movilidad.eventos' (pago.capturado) | eventoId=ad712d27-d9c4-438e-bdf5-67b1cffbf4c1 | viajeId=206c2be5-6b7a-42ab-baa4-821ae90f9ebd
+[OK] Listar comprobantes: HTTP 200 | totalElementos=1 | comprobanteId=47d8cbf9-305a-4d54-8153-f20b8d6ae908 | estado=GENERADO
+[OK] Detalle comprobante: HTTP 200 | motivo=PAGO | importe={'monto': 4850.5, 'moneda': 'ARS'} | emitidoEn=2026-12-02T01:22:05.99166+00:00
+[OK] Descargar PDF (QuestPDF en Linux): HTTP 200 | Content-Type=application/pdf | Cache-Control=no-store | cabecera='%PDF-1.4' | 29144 bytes
+[OK] Reenviar comprobante por EMAIL: HTTP 202 | notificacionId=fe0b1616-d2fa-45c7-a5f2-137a07b47af7 | estado=PENDIENTE | Location=/api/v1/notificaciones/fe0b1616-d2fa-45c7-a5f2-137a07b47af7
+[OK] Llegada a Mailpit: Mailpit ID=Ymq8Pwn3FnSfXmWPLQEL9c | asunto='Reenvío de comprobante' | X-M8-Notificacion-Id=['fe0b1616-d2fa-45c7-a5f2-137a07b47af7'] | incluye /api/v1/comprobantes/47d8cbf9-305a-4d54-8153-f20b8d6ae908/pdf
+
+==============================================================================
+RESULTADO: TODAS LAS VERIFICACIONES E2E DE DOCUMENTOS PASARON EN VERDE
+==============================================================================

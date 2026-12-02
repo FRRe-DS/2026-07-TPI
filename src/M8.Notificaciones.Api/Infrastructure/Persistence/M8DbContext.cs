@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using M8.Notificaciones.Api.Features.Documentos;
 using M8.Notificaciones.Api.Features.Notificaciones;
 using M8.Notificaciones.Api.Features.Notificaciones.Entities;
 using M8.Notificaciones.Api.Features.Eventos.Entities;
@@ -37,16 +38,8 @@ public class M8DbContext : DbContext
         // Notificaciones (TP2): la configuración vive en la propia feature.
         NotificacionesModelo.Configurar(modelBuilder);
 
-        // Comprobantes
-        modelBuilder.Entity<Comprobante>(entity =>
-        {
-            entity.HasKey(c => c.Id);
-            entity.Property(c => c.ViajeId).IsRequired().HasMaxLength(100);
-            entity.Property(c => c.ClienteId).IsRequired().HasMaxLength(100);
-            entity.Property(c => c.MontoTotal).HasPrecision(18, 2);
-            entity.Property(c => c.Moneda).HasMaxLength(10);
-            entity.HasIndex(c => c.ViajeId);
-        });
+        // Documentos: configuración EF Core en su propia feature.
+        DocumentosModelo.Configurar(modelBuilder);
 
         modelBuilder.Entity<Ticket>(entity =>
         {
