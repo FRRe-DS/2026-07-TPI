@@ -231,6 +231,8 @@ textarea { min-height: 96px; resize: vertical; }
 /* QR */
 .qr { display: grid; place-items: center; gap: 10px; text-align: center; }
 .qr img { width: 220px; height: 220px; image-rendering: pixelated; border: 1px solid var(--gris-200); border-radius: 12px; padding: 8px; background: #fff; }
+.qr .codigo { justify-content: center; max-width: 100%; }
+.qr .codigo .mono { background: var(--gris-100); border-radius: 8px; padding: 6px 10px; }
 .cuenta { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
 
 /* Métricas */

@@ -104,6 +104,15 @@ function mostrarQr(contenedor, viajeId, alSalir) {
     vaciar(cuerpo,
       h('img', { src: `data:image/png;base64,${qr.imagenPng}`, alt: 'Código QR del viaje' }),
       est, cuenta,
+      // El código en texto: lo que lee el conductor al escanear. Sirve para la demo,
+      // donde la app del conductor (M6) lo recibe pegado en lugar de escaneado.
+      h('div', { class: 'fila codigo' },
+        h('span', { class: 'mono' }, qr.token),
+        h('button', {
+          class: 'boton borde chico',
+          onclick: () => navigator.clipboard.writeText(qr.token)
+            .then(() => avisar('Código copiado.'), () => avisar('No se pudo copiar: seleccionalo a mano.', 'error')),
+        }, 'Copiar código')),
       h('div', { class: 'tenue chico' }, 'Generar uno nuevo invalida el anterior.'));
     tick();
     reloj = setInterval(tick, 1000);
