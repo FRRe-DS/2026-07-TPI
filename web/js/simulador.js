@@ -84,7 +84,8 @@ export function vistaSimulador(raiz) {
     const linea = h('li', {}, h('div', { class: 'fila' }, `${paso.icono} ${legible(paso.tipo)} (como ${paso.origen})`, chip('PENDIENTE', 'Enviando…')));
     registro.prepend(linea);
     try {
-      await api('POST', '/api/v1/eventos', { cuerpo: cuerpo(paso) });
+      // Con token de servicio: así informan los eventos M5, M6 y M7.
+      await api('POST', '/api/v1/eventos', { cuerpo: cuerpo(paso), como: 'servicio' });
       vaciar(linea, h('div', { class: 'fila' }, `${paso.icono} ${legible(paso.tipo)} (como ${paso.origen})`, chip('ENVIADA', 'Recibido')),
         h('div', { class: 'tenue chico' }, new Date().toLocaleTimeString('es-AR', { hour12: false })));
       return true;

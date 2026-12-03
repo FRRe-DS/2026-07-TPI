@@ -65,7 +65,7 @@ UI_AUTH_CONDUCTOR=grant_type=password&client_id=grupo-07&client_secret=<secreto>
 UI_AUTH_OPERADOR=grant_type=password&client_id=grupo-07&client_secret=<secreto>&username=operador1&password=<clave>
 ```
 
-(En el ejemplo, el Keycloak de M1 está en el puerto 8081, para convivir con el de la cátedra en el 8080.) Con `operador1` el simulador no sirve, porque `POST /eventos` exige SERVICIO; en esta modalidad los eventos los manda el M6 real.
+(En el ejemplo, el Keycloak de M1 está en el puerto 8081, para convivir con el de la cátedra en el 8080.) El simulador no usa el token del operador: manda los eventos con un token de servicio (`/auth/servicio`, por defecto `grupo-07` con client credentials, que tiene SERVICIO), igual que M5, M6 y M7. Se puede cambiar con `UI_AUTH_SERVICIO`.
 
 ## Qué hace cada perfil
 

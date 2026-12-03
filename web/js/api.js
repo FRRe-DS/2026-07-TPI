@@ -17,6 +17,7 @@ export const PERFILES = {
 };
 
 let sesion = null; // { perfil, token, vence, sub }
+const otros = {}; // tokens que no son de la sesión (el de servicio del simulador)
 
 export class ErrorApi extends Error {
   constructor(estado, titulo, detalle) {
@@ -97,6 +98,17 @@ export async function idDePerfil(perfil) {
   return leerToken((await r.json()).access_token).sub;
 }
 
+/** Token de otro perfil (por ejemplo "servicio"), sin cambiar la sesión. Se renueva solo. */
+async function tokenDe(perfil) {
+  const t = otros[perfil];
+  if (t && Date.now() < t.vence) return t.token;
+  const r = await conTiempo(`/auth/${perfil}`, { method: 'POST' });
+  if (!r.ok) throw new ErrorApi(r.status, `No se pudo obtener el token de ${perfil}`, 'Revisá la configuración de Keycloak en el .env.');
+  const datos = await r.json();
+  otros[perfil] = { token: datos.access_token, vence: Date.now() + (datos.expires_in - 20) * 1000 };
+  return datos.access_token;
+}
+
 async function tokenVigente() {
   if (!sesion) throw new ErrorApi(401, 'Sesión cerrada', 'Volvé a elegir un perfil.');
   if (Date.now() > sesion.vence) await entrar(sesion.perfil);
@@ -135,7 +147,8 @@ async function errorDesde(r) {
  * Llama a la API de M8.
  * @param {string} metodo GET, POST, PATCH
  * @param {string} ruta  por ejemplo /api/v1/tickets
- * @param {{cuerpo?: any, clave?: string, binario?: boolean, consulta?: object}} op
+ * @param {{cuerpo?: any, clave?: string, binario?: boolean, consulta?: object, como?: string}} op
+ *   como: llamar con el token de otro perfil (el simulador usa "servicio").
  */
 export async function api(metodo, ruta, op = {}) {
   let url = ruta;
@@ -148,7 +161,8 @@ export async function api(metodo, ruta, op = {}) {
   }
 
   const enviar = async () => {
-    const encabezados = { Authorization: `Bearer ${await tokenVigente()}` };
+    const token = op.como ? await tokenDe(op.como) : await tokenVigente();
+    const encabezados = { Authorization: `Bearer ${token}` };
     if (op.cuerpo !== undefined) encabezados['Content-Type'] = 'application/json';
     if (op.clave) encabezados['Idempotency-Key'] = op.clave;
     return conTiempo(url, {
@@ -159,7 +173,7 @@ export async function api(metodo, ruta, op = {}) {
   };
 
   let r = await enviar();
-  if (r.status === 401 && sesion) {
+  if (r.status === 401 && sesion && !op.como) {
     // Token vencido o revocado: renovar una vez y repetir.
     await entrar(sesion.perfil);
     r = await enviar();

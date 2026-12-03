@@ -26,6 +26,8 @@ services:
       UI_AUTH_CLIENTE: ${UI_AUTH_CLIENTE:-grant_type=client_credentials&client_id=grupo-01&client_secret=${UI_SECRETO_CLIENTE:-}}
       UI_AUTH_CONDUCTOR: ${UI_AUTH_CONDUCTOR:-grant_type=client_credentials&client_id=grupo-02&client_secret=${UI_SECRETO_CONDUCTOR:-}}
       UI_AUTH_OPERADOR: ${UI_AUTH_OPERADOR:-grant_type=client_credentials&client_id=grupo-07&client_secret=${KEYCLOAK_CLIENT_SECRET:-}}
+      # El simulador manda los eventos con un token de servicio (rol SERVICIO), como M5/M6/M7.
+      UI_AUTH_SERVICIO: ${UI_AUTH_SERVICIO:-grant_type=client_credentials&client_id=grupo-07&client_secret=${KEYCLOAK_CLIENT_SECRET:-}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

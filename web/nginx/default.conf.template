@@ -53,4 +53,14 @@ server {
         proxy_set_header Content-Type application/x-www-form-urlencoded;
         proxy_set_body "${UI_AUTH_OPERADOR}";
     }
+
+    # Token de servicio (rol SERVICIO) para el simulador: manda los eventos como lo
+    # harían M5, M6 y M7. No es un perfil para entrar a la interfaz.
+    location = /auth/servicio {
+        limit_except POST { deny all; }
+        proxy_pass ${KEYCLOAK_TOKEN_URL};
+        proxy_set_header Host ${KEYCLOAK_HOST};
+        proxy_set_header Content-Type application/x-www-form-urlencoded;
+        proxy_set_body "${UI_AUTH_SERVICIO}";
+    }
 }
