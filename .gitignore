@@ -162,3 +162,6 @@ TestResults/
 # Local k6 result artifacts
 .k6-results/
 odd/
+
+# Realm de la cátedra descargado por scripts/integracion.ps1 (trae secretos de los clients)
+integracion/
