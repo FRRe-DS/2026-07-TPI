@@ -1,0 +1,2 @@
+# La interfaz web se copia a un contenedor Linux (nginx): siempre LF.
+web/** text eol=lf
