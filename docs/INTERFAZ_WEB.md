@@ -51,6 +51,22 @@ La cátedra no tiene usuarios finales con rol CLIENTE o CONDUCTOR, solo cuentas 
 
 Ese mapeo **solo se aplica con `docker-compose.web.yml`**. En producción, los roles de los usuarios finales los da M1.
 
+### Con el Keycloak de M1 (usuarios reales)
+
+El realm de M1 (`lucasbarbagallo/2026-TPI-M1`) tiene el mismo nombre y suma usuarios persona reales: `cliente1` (CLIENTE), `conductor1` (CONDUCTOR) y `operador1` (OPERADOR). Es el que usa M6 (Grupo 5) en modo Keycloak. Para entrar con esos usuarios, cada perfil se configura en el `.env` con el cuerpo completo del pedido de token:
+
+```
+AUTH_EMISOR=http://localhost:8081/realms/ds-2026-realm
+AUTH_METADATA=http://host.docker.internal:8081/realms/ds-2026-realm/.well-known/openid-configuration
+UI_KEYCLOAK_TOKEN_URL=http://host.docker.internal:8081/realms/ds-2026-realm/protocol/openid-connect/token
+UI_KEYCLOAK_HOST=localhost:8081
+UI_AUTH_CLIENTE=grant_type=password&client_id=grupo-07&client_secret=<secreto>&username=cliente1&password=<clave>
+UI_AUTH_CONDUCTOR=grant_type=password&client_id=grupo-07&client_secret=<secreto>&username=conductor1&password=<clave>
+UI_AUTH_OPERADOR=grant_type=password&client_id=grupo-07&client_secret=<secreto>&username=operador1&password=<clave>
+```
+
+(En el ejemplo, el Keycloak de M1 está en el puerto 8081, para convivir con el de la cátedra en el 8080.) Con `operador1` el simulador no sirve, porque `POST /eventos` exige SERVICIO; en esta modalidad los eventos los manda el M6 real.
+
 ## Qué hace cada perfil
 
 | Perfil | Sección | Endpoints | Requerimiento |

@@ -19,14 +19,13 @@ services:
       # El emisor de los tokens queda fijo en localhost:8080 (KC_HOSTNAME de la cátedra).
       KEYCLOAK_TOKEN_URL: ${UI_KEYCLOAK_TOKEN_URL:-http://host.docker.internal:8080/realms/ds-2026-realm/protocol/openid-connect/token}
       KEYCLOAK_HOST: ${UI_KEYCLOAK_HOST:-localhost:8080}
-      # Perfiles de la demo. La cátedra no tiene usuarios finales con rol CLIENTE o
-      # CONDUCTOR: se usan las cuentas de servicio de M2 y M3, solo en esta demo.
-      UI_CLIENT_CLIENTE: ${UI_CLIENT_CLIENTE:-grupo-01}
-      UI_SECRETO_CLIENTE: ${UI_SECRETO_CLIENTE:?Falta UI_SECRETO_CLIENTE en .env}
-      UI_CLIENT_CONDUCTOR: ${UI_CLIENT_CONDUCTOR:-grupo-02}
-      UI_SECRETO_CONDUCTOR: ${UI_SECRETO_CONDUCTOR:?Falta UI_SECRETO_CONDUCTOR en .env}
-      UI_CLIENT_OPERADOR: grupo-07
-      UI_SECRETO_OPERADOR: ${KEYCLOAK_CLIENT_SECRET:?Falta KEYCLOAK_CLIENT_SECRET en .env}
+      # Cuerpo del pedido de token de cada perfil. Por defecto, el Keycloak de la cátedra,
+      # que no tiene usuarios finales: se usan las cuentas de servicio de M2 y M3 (solo demo).
+      # Con el Keycloak de M1 se usan sus usuarios reales (grant_type=password; ver
+      # docs/INTERFAZ_WEB.md).
+      UI_AUTH_CLIENTE: ${UI_AUTH_CLIENTE:-grant_type=client_credentials&client_id=grupo-01&client_secret=${UI_SECRETO_CLIENTE:-}}
+      UI_AUTH_CONDUCTOR: ${UI_AUTH_CONDUCTOR:-grant_type=client_credentials&client_id=grupo-02&client_secret=${UI_SECRETO_CONDUCTOR:-}}
+      UI_AUTH_OPERADOR: ${UI_AUTH_OPERADOR:-grant_type=client_credentials&client_id=grupo-07&client_secret=${KEYCLOAK_CLIENT_SECRET:-}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

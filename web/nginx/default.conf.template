@@ -5,8 +5,9 @@
 # necesita CORS y la API de M8 no cambia:
 #   /           archivos estáticos de la interfaz
 #   /api/       API de M8 (contenedor m8-api)
-#   /auth/<p>   token del Keycloak de la cátedra para cada perfil de la demo.
-#               El secreto del client lo agrega nginx: nunca llega al navegador.
+#   /auth/<p>   token de Keycloak para cada perfil (UI_AUTH_<PERFIL>: el cuerpo del pedido,
+#               client_credentials o password). Lo agrega nginx: los secretos nunca
+#               llegan al navegador.
 
 server {
     listen 80;
@@ -34,7 +35,7 @@ server {
         proxy_pass ${KEYCLOAK_TOKEN_URL};
         proxy_set_header Host ${KEYCLOAK_HOST};
         proxy_set_header Content-Type application/x-www-form-urlencoded;
-        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_CLIENTE}&client_secret=${UI_SECRETO_CLIENTE}";
+        proxy_set_body "${UI_AUTH_CLIENTE}";
     }
 
     location = /auth/conductor {
@@ -42,7 +43,7 @@ server {
         proxy_pass ${KEYCLOAK_TOKEN_URL};
         proxy_set_header Host ${KEYCLOAK_HOST};
         proxy_set_header Content-Type application/x-www-form-urlencoded;
-        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_CONDUCTOR}&client_secret=${UI_SECRETO_CONDUCTOR}";
+        proxy_set_body "${UI_AUTH_CONDUCTOR}";
     }
 
     location = /auth/operador {
@@ -50,6 +51,6 @@ server {
         proxy_pass ${KEYCLOAK_TOKEN_URL};
         proxy_set_header Host ${KEYCLOAK_HOST};
         proxy_set_header Content-Type application/x-www-form-urlencoded;
-        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_OPERADOR}&client_secret=${UI_SECRETO_OPERADOR}";
+        proxy_set_body "${UI_AUTH_OPERADOR}";
     }
 }
