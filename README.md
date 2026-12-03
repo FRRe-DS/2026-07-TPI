@@ -203,6 +203,17 @@ El submódulo de **Documentos** implementa códigos QR temporales de un solo uso
 - Evidencia E2E en Docker (QuestPDF en Linux + Mailpit): [`docs/evidencias/verificar-documentos-salida.txt`](docs/evidencias/verificar-documentos-salida.txt)
 - Reporte de performance y consumo de recursos: [`docs/evidencias/performance-documentos.md`](docs/evidencias/performance-documentos.md)
 
+## 🖥️ Interfaz web (RNF-15)
+
+Interfaz responsiva para todo el módulo, con tres perfiles: **Pasajero** (estado del viaje, QR de abordaje, comprobantes, reclamos), **Conductor** (reclamos) y **Operador** (avisos con su seguimiento y reintentos, atención de tickets, comprobantes y un simulador de eventos de M5/M6/M7).
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.web.yml up -d --build
+# http://localhost:8090  (necesita el Keycloak de la cátedra en el puerto 8080)
+```
+
+Detalle, configuración y cómo cubre los estados de RNF-15: [`docs/INTERFAZ_WEB.md`](docs/INTERFAZ_WEB.md)
+
 ## 📄 Contrato de la API
 
 El contrato OpenAPI de M8 está en [`docs/m8-openapi.yaml`](docs/m8-openapi.yaml) (idéntico al de `FRRe-DS/2026-TPI/contratos/m8_notificaciones/openapi.yml`).

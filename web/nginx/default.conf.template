@@ -1,0 +1,55 @@
+# Interfaz web de M8 (RNF-15). La imagen oficial de nginx reemplaza las
+# variables ${...} de este archivo con las del entorno al arrancar.
+#
+# Todo pasa por el mismo origen (http://localhost:8090), así el navegador no
+# necesita CORS y la API de M8 no cambia:
+#   /           archivos estáticos de la interfaz
+#   /api/       API de M8 (contenedor m8-api)
+#   /auth/<p>   token del Keycloak de la cátedra para cada perfil de la demo.
+#               El secreto del client lo agrega nginx: nunca llega al navegador.
+
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; frame-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" always;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://m8-api:8080;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 30s;
+    }
+
+    location = /auth/cliente {
+        limit_except POST { deny all; }
+        proxy_pass ${KEYCLOAK_TOKEN_URL};
+        proxy_set_header Host ${KEYCLOAK_HOST};
+        proxy_set_header Content-Type application/x-www-form-urlencoded;
+        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_CLIENTE}&client_secret=${UI_SECRETO_CLIENTE}";
+    }
+
+    location = /auth/conductor {
+        limit_except POST { deny all; }
+        proxy_pass ${KEYCLOAK_TOKEN_URL};
+        proxy_set_header Host ${KEYCLOAK_HOST};
+        proxy_set_header Content-Type application/x-www-form-urlencoded;
+        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_CONDUCTOR}&client_secret=${UI_SECRETO_CONDUCTOR}";
+    }
+
+    location = /auth/operador {
+        limit_except POST { deny all; }
+        proxy_pass ${KEYCLOAK_TOKEN_URL};
+        proxy_set_header Host ${KEYCLOAK_HOST};
+        proxy_set_header Content-Type application/x-www-form-urlencoded;
+        proxy_set_body "grant_type=client_credentials&client_id=${UI_CLIENT_OPERADOR}&client_secret=${UI_SECRETO_OPERADOR}";
+    }
+}

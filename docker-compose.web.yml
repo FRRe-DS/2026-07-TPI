@@ -1,0 +1,42 @@
+# Interfaz web de M8 (RNF-15): se suma al compose principal.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.web.yml up -d --build
+#   → http://localhost:8090
+#
+# Necesita el Keycloak de la cátedra corriendo en el puerto 8080 de la máquina
+# (repo FRRe-DS/2026-TPI, carpeta keycloak) y los secretos de los clients en .env
+# (ver .env.example). Detalle en docs/INTERFAZ_WEB.md.
+
+services:
+  m8-web:
+    build:
+      context: ./web
+    container_name: m8-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8090}:80"
+    environment:
+      # El emisor de los tokens queda fijo en localhost:8080 (KC_HOSTNAME de la cátedra).
+      KEYCLOAK_TOKEN_URL: ${UI_KEYCLOAK_TOKEN_URL:-http://host.docker.internal:8080/realms/ds-2026-realm/protocol/openid-connect/token}
+      KEYCLOAK_HOST: ${UI_KEYCLOAK_HOST:-localhost:8080}
+      # Perfiles de la demo. La cátedra no tiene usuarios finales con rol CLIENTE o
+      # CONDUCTOR: se usan las cuentas de servicio de M2 y M3, solo en esta demo.
+      UI_CLIENT_CLIENTE: ${UI_CLIENT_CLIENTE:-grupo-01}
+      UI_SECRETO_CLIENTE: ${UI_SECRETO_CLIENTE:?Falta UI_SECRETO_CLIENTE en .env}
+      UI_CLIENT_CONDUCTOR: ${UI_CLIENT_CONDUCTOR:-grupo-02}
+      UI_SECRETO_CONDUCTOR: ${UI_SECRETO_CONDUCTOR:?Falta UI_SECRETO_CONDUCTOR en .env}
+      UI_CLIENT_OPERADOR: grupo-07
+      UI_SECRETO_OPERADOR: ${KEYCLOAK_CLIENT_SECRET:?Falta KEYCLOAK_CLIENT_SECRET en .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      m8-api:
+        condition: service_healthy
+
+  m8-api:
+    environment:
+      # SOLO DEMO: el rol de M2 (clientes-be) actúa como CLIENTE y el de M3
+      # (conductores-be) como CONDUCTOR, para poder entrar con esos perfiles.
+      # En producción esos roles los da M1 a los usuarios finales.
+      - Auth__MapeoRoles__clientes-be__0=CLIENTE
+      - Auth__MapeoRoles__conductores-be__0=CONDUCTOR
