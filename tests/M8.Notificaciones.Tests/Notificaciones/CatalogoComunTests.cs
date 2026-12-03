@@ -164,7 +164,8 @@ public class CatalogoComunTests
         var e = AdaptadorEventosM6.Traducir(SobreM6("TripCancelled", payload)).Evento!;
 
         Assert.Equal(TipoEvento.VIAJE_CANCELADO, e.Tipo);
-        Assert.Equal("demora excesiva (tardó 20 minutos)", e.Detalle!.Motivo);
+        // "detail" no se usa aunque llegue: el texto libre no viaja por privacidad.
+        Assert.Equal("demora excesiva", e.Detalle!.Motivo);
     }
 
     [Fact]
@@ -202,9 +203,14 @@ public class CatalogoComunTests
     [Fact]
     public void M8_escucha_las_claves_nuevas()
     {
-        var claves = new OpcionesRabbitMq().Claves();
-        foreach (var clave in new[] { "solicitud.#", "busqueda.#", "liquidacion.#", "trip.#" })
+        var opciones = new OpcionesRabbitMq();
+        var claves = opciones.Claves();
+        foreach (var clave in new[] { "solicitud.#", "busqueda.#", "liquidacion.#" })
             Assert.Contains(clave, claves);
+        Assert.DoesNotContain("trips.#", claves);
+        // Los eventos de M6 llegan por su propio exchange, no por movilidad.eventos.
+        Assert.Contains(("m6.events", "trip.#"), opciones.Enlaces());
+        Assert.DoesNotContain(("movilidad.eventos", "trip.#"), opciones.Enlaces());
         Assert.Equal("busqueda.sin.conductor", ConsumidorEventosRabbitMq.ClaveDe("BUSQUEDA_SIN_CONDUCTOR"));
     }
 }

@@ -13,7 +13,9 @@ M8 recibe los hitos de M5, M6, M7 y M9 **por dos caminos con el mismo formato** 
 |---|---|---|---|
 | Exchange común de hitos | `movilidad.eventos` | `topic`, durable | Cualquiera (declaración idempotente). M8 lo declara al arrancar. |
 | Cola de M8 | `m8.eventos` | `quorum`, durable, `x-delivery-limit = 5` | M8 |
-| Bindings de M8 | `viaje.#`, `reserva.#`, `pago.#`, `reintegro.#`, `solicitud.#`, `busqueda.#`, `liquidacion.#`, `trip.#`, `trips.#` | — | M8 |
+| Bindings de M8 | `viaje.#`, `reserva.#`, `pago.#`, `reintegro.#`, `solicitud.#`, `busqueda.#`, `liquidacion.#` | — | M8 |
+| Exchange de M6 | `m6.events` | `topic`, durable | M6 (Grupos 5 y 12). M8 lo declara igual por si arranca antes. |
+| Binding de M8 en `m6.events` | `trip.#` | — | M8 |
 | Exchange de errores | `m8.eventos.dlx` | `fanout`, durable | M8 |
 | Cola de errores (DLQ) | `m8.eventos.dlq` | durable | M8 |
 
@@ -49,11 +51,11 @@ M8 recibe los hitos de M5, M6, M7 y M9 **por dos caminos con el mismo formato** 
 
 **Tipos sin aviso:** `Notificaciones:TiposSinAviso` (por defecto `RESERVA_CREADA`) lista los tipos que M8 registra pero no avisa. M9 confirma las reservas en forma automática y emite `RESERVA_CREADA` y `RESERVA_CONFIRMADA` casi juntos; avisar los dos sería un duplicado.
 
-**Contactos:** M5, M6, M7 y M9 informaron que no tienen email ni teléfono de los usuarios; mandan solo `usuarioId` y `rol`. M8 usa el último contacto conocido de ese usuario y, si no hay, avisa por `PUSH` (que solo necesita el `usuarioId`). Consultar el contacto a M2 (clientes) y M3 (conductores) queda pendiente de que esos módulos habiliten el rol `SERVICIO` en sus consultas.
+**Contactos:** M5, M6, M7 y M9 informaron que no tienen email ni teléfono de los usuarios; mandan solo `usuarioId` y `rol`. M8 usa el último contacto conocido de ese usuario y, si no hay, avisa por `PUSH` (que solo necesita el `usuarioId`). Consultar el contacto a M2 (clientes) y M3 (conductores) queda pendiente de que esos módulos habiliten el rol `SERVICIO` en sus consultas. M3 respondió que no lo habilita para esta entrega: implica cambiar su contrato y coordinarlo con el otro equipo de M3. Además, su `GET /conductores/{id_conductor}` usa un id entero, y el UUID que mandan M5, M6 y M7 podría ser el `sub` de Keycloak, sin búsqueda definida por ese UUID. Por eso M8 no convierte un id en el otro y a los conductores les avisa por `PUSH`.
 
 ### Eventos de M6 con su propio formato
 
-M6 (Grupos 5 y 12) publica en `movilidad.eventos` con su sobre `EventEnvelope`, en inglés, y routing keys `trip.*`. M8 los acepta por la misma cola: si el mensaje trae `eventType`, lo traduce `AdaptadorEventosM6` antes de la ingesta (misma idempotencia, por `eventId`).
+M6 (Grupos 5 y 12) publica en su propio exchange `m6.events` (topic, durable) con su sobre `EventEnvelope`, en inglés, y routing keys `trip.created`, `trip.arrived`, `trip.started`, `trip.completed` y `trip.cancelled`. M8 enlaza su cola `m8.eventos` a `m6.events` con `trip.#` (configurable en `RabbitMQ:ExchangesExternos`). M8 los acepta por la misma cola: si el mensaje trae `eventType`, lo traduce `AdaptadorEventosM6` antes de la ingesta (misma idempotencia, por `eventId`).
 
 | `eventType` de M6 | Se procesa como | Destinatarios |
 |---|---|---|
@@ -61,7 +63,7 @@ M6 (Grupos 5 y 12) publica en `movilidad.eventos` con su sobre `EventEnvelope`, 
 | `DriverArrived` | `VIAJE_ARRIBO_CONDUCTOR` | `payload.clientId` (CLIENTE) y `payload.driverId` (CONDUCTOR) |
 | `TripStarted` | `VIAJE_INICIADO` | ídem |
 | `TripCompleted` | `VIAJE_FINALIZADO` | ídem |
-| `TripCancelled` | `VIAJE_CANCELADO`, con `reason` y `detail` en `detalle.motivo` | ídem |
+| `TripCancelled` | `VIAJE_CANCELADO`, con `reason` traducido en `detalle.motivo` (`detail` no viaja por privacidad) | ídem |
 
 `tripId` pasa a `viajeId` y `vehicleType` (`CAR`/`MOTORCYCLE`) a `detalle.tipoVehiculo` (`AUTO`/`MOTO`). Un `eventType` desconocido o un sobre sin `eventId`, `tripId` u `occurredAt` válidos va a la DLQ.
 

@@ -16,8 +16,11 @@ namespace M8.Notificaciones.Api.Infrastructure.Mensajeria;
 /// Topología que declara al arrancar (idempotente: si ya existe, no cambia nada):
 ///   exchange "movilidad.eventos" (topic, durable)
 ///     └─ binding viaje.# / reserva.# / pago.# / reintegro.# / solicitud.# /
-///        busqueda.# / liquidacion.# / trip.# / trips.#  (trip.* = sobre de M6, ver AdaptadorEventosM6)
+///        busqueda.# / liquidacion.#
 ///         └─ cola "m8.eventos" (quorum, durable, x-delivery-limit)
+///   exchange "m6.events" (topic, durable; lo comparten los dos M6, Grupos 5 y 12)
+///     └─ binding trip.#  (sobre EventEnvelope de M6, ver AdaptadorEventosM6)
+///         └─ la misma cola "m8.eventos"
 ///              └─ dead-letter → exchange "m8.eventos.dlx" → cola "m8.eventos.dlq"
 ///
 /// Qué hace con cada mensaje (confirmación manual, nunca autoAck):
@@ -122,8 +125,8 @@ public sealed class ConsumidorEventosRabbitMq : BackgroundService
         await canal.BasicConsumeAsync(_opciones.Cola, autoAck: false, consumer: consumidor, cancellationToken: ct);
 
         Conectado = true;
-        _logger.LogInformation("Escuchando la cola {Cola} (exchange {Exchange}, claves {Claves})",
-            _opciones.Cola, _opciones.Exchange, string.Join(", ", _opciones.Claves()));
+        _logger.LogInformation("Escuchando la cola {Cola} (enlaces {Enlaces})",
+            _opciones.Cola, string.Join(", ", _opciones.Enlaces().Select(e => $"{e.Exchange}:{e.Clave}")));
 
         // Queda acá hasta que se apague la API o se corte la conexión.
         await Task.WhenAny(cerrado.Task, Task.Delay(Timeout.Infinite, ct));
@@ -133,7 +136,12 @@ public sealed class ConsumidorEventosRabbitMq : BackgroundService
 
     public static async Task DeclararTopologiaAsync(IChannel canal, OpcionesRabbitMq o, CancellationToken ct)
     {
-        await canal.ExchangeDeclareAsync(o.Exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: ct);
+        // Declarar es idempotente si coincide el tipo (topic, durable): así M8 arranca
+        // aunque el módulo que publica todavía no haya creado su exchange.
+        foreach (var exchange in o.Enlaces().Select(e => e.Exchange).Distinct())
+        {
+            await canal.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: ct);
+        }
         await canal.ExchangeDeclareAsync(o.ExchangeErrores, ExchangeType.Fanout, durable: true, autoDelete: false, cancellationToken: ct);
         await canal.QueueDeclareAsync(o.ColaErrores, durable: true, exclusive: false, autoDelete: false, cancellationToken: ct);
         await canal.QueueBindAsync(o.ColaErrores, o.ExchangeErrores, routingKey: "", cancellationToken: ct);
@@ -145,9 +153,9 @@ public sealed class ConsumidorEventosRabbitMq : BackgroundService
             ["x-dead-letter-exchange"] = o.ExchangeErrores
         };
         await canal.QueueDeclareAsync(o.Cola, durable: true, exclusive: false, autoDelete: false, arguments: argumentos, cancellationToken: ct);
-        foreach (var clave in o.Claves())
+        foreach (var (exchange, clave) in o.Enlaces())
         {
-            await canal.QueueBindAsync(o.Cola, o.Exchange, clave, cancellationToken: ct);
+            await canal.QueueBindAsync(o.Cola, exchange, clave, cancellationToken: ct);
         }
     }
 

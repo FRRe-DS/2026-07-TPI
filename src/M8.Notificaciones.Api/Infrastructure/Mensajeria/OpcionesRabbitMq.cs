@@ -28,12 +28,18 @@ public sealed class OpcionesRabbitMq
     public string ColaErrores { get; set; } = "m8.eventos.dlq";
 
     /// <summary>
-    /// Claves de enrutamiento que escucha M8. Null = las de <see cref="ClavesPorDefecto"/>:
-    /// las del catálogo común (viaje, reserva, pago, reintegro, solicitud, busqueda,
-    /// liquidacion) y las de M6 con su sobre en inglés (trip.#; trips.# por si acaso,
-    /// porque en el catálogo M6 escribió "trips." y su contrato dice "trip.").
+    /// Claves de enrutamiento que escucha M8 en <see cref="Exchange"/>. Null = las de
+    /// <see cref="ClavesPorDefecto"/>: las del catálogo común (viaje, reserva, pago,
+    /// reintegro, solicitud, busqueda, liquidacion).
     /// </summary>
     public string[]? ClavesEnrutamiento { get; set; }
+
+    /// <summary>
+    /// Exchanges de otros módulos (topic, durable) a los que M8 también enlaza su cola,
+    /// con sus claves. Null = <see cref="ExchangesExternosPorDefecto"/>: "m6.events" con
+    /// "trip.#", donde publican los dos M6 (Grupos 5 y 12) su sobre EventEnvelope.
+    /// </summary>
+    public Dictionary<string, string[]>? ExchangesExternos { get; set; }
 
     /// <summary>Cuántos mensajes sin confirmar puede tener M8 a la vez.</summary>
     public ushort Prefetch { get; set; } = 10;
@@ -43,8 +49,21 @@ public sealed class OpcionesRabbitMq
 
     public static readonly string[] ClavesPorDefecto =
     {
-        "viaje.#", "reserva.#", "pago.#", "reintegro.#", "solicitud.#", "busqueda.#", "liquidacion.#", "trip.#", "trips.#"
+        "viaje.#", "reserva.#", "pago.#", "reintegro.#", "solicitud.#", "busqueda.#", "liquidacion.#"
     };
 
+    public static readonly IReadOnlyDictionary<string, string[]> ExchangesExternosPorDefecto =
+        new Dictionary<string, string[]> { ["m6.events"] = new[] { "trip.#" } };
+
     public string[] Claves() => ClavesEnrutamiento is { Length: > 0 } c ? c : ClavesPorDefecto;
+
+    /// <summary>Todos los enlaces de la cola de M8: (exchange, clave).</summary>
+    public IEnumerable<(string Exchange, string Clave)> Enlaces()
+    {
+        foreach (var clave in Claves()) yield return (Exchange, clave);
+        var externos = ExchangesExternos ?? (IReadOnlyDictionary<string, string[]>)ExchangesExternosPorDefecto;
+        foreach (var (exchange, claves) in externos)
+            foreach (var clave in claves)
+                yield return (exchange, clave);
+    }
 }

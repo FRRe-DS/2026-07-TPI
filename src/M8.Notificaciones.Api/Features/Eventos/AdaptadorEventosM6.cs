@@ -8,16 +8,18 @@ namespace M8.Notificaciones.Api.Features.Eventos;
 /// Traduce los eventos que publica M6 (Grupos 5 y 12) con su propio sobre
 /// <c>EventEnvelope</c>, en inglés, al <see cref="EventoEntrada"/> de M8.
 ///
-/// M6 ya publica en movilidad.eventos con routing keys trip.* y respondió en el
-/// catálogo común que todavía no puede pasarse a nuestro formato. Para no
-/// bloquear la integración, M8 acepta los dos formatos por la cola: si el
-/// mensaje trae "eventType" es de M6 y pasa por acá; si no, es EventoEntrada.
+/// M6 publica en su exchange "m6.events" (topic, durable, compartido por los
+/// Grupos 5 y 12) con routing keys trip.created/arrived/started/completed/cancelled,
+/// y no cambia su formato. M8 enlaza su cola a ese exchange con trip.# y acepta
+/// los dos formatos: si el mensaje trae "eventType" es de M6 y pasa por acá;
+/// si no, es EventoEntrada.
 ///
 /// Equivalencias (contrato de M6, componentes *Event y *Payload):
 ///   DriverArrived  → VIAJE_ARRIBO_CONDUCTOR
 ///   TripStarted    → VIAJE_INICIADO
 ///   TripCompleted  → VIAJE_FINALIZADO
-///   TripCancelled  → VIAJE_CANCELADO (reason/detail → detalle.motivo)
+///   TripCancelled  → VIAJE_CANCELADO (reason → detalle.motivo; "detail" no viaja
+///                    por privacidad y, si llegara, se ignora)
 ///   TripCreated    → se ignora: el aviso de asignación lo manda M5 con VIAJE_ASIGNADO.
 ///
 /// Destinatarios: payload.clientId (CLIENTE) y payload.driverId (CONDUCTOR), sin
@@ -115,10 +117,9 @@ public static class AdaptadorEventosM6
 
     private static string? Motivo(JsonElement payload)
     {
+        // Solo el código de motivo: el texto libre ("detail") no se usa por privacidad.
         var reason = Texto(payload, "reason");
-        var detail = Texto(payload, "detail");
         var motivo = reason is null ? null : Motivos.GetValueOrDefault(reason, reason);
-        if (!string.IsNullOrWhiteSpace(detail)) motivo = motivo is null ? detail : $"{motivo} ({detail})";
         return motivo is { Length: > 500 } ? motivo[..500] : motivo;
     }
 
