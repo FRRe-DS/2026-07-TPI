@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Net;
 using System.Reflection;
@@ -236,7 +237,7 @@ public class MedicionesTests
     private sealed class Muestras : IDisposable
     {
         private readonly MeterListener _listener = new();
-        public List<(long Valor, Dictionary<string, object?> Etiquetas)> Valores { get; } = [];
+        public ConcurrentQueue<(long Valor, Dictionary<string, object?> Etiquetas)> Valores { get; } = new();
 
         public Muestras(string nombre)
         {
@@ -245,7 +246,7 @@ public class MedicionesTests
                 if (instrumento.Name == nombre) listener.EnableMeasurementEvents(instrumento);
             };
             _listener.SetMeasurementEventCallback<long>((_, valor, tags, _) =>
-                Valores.Add((valor, tags.ToArray().ToDictionary(t => t.Key, t => t.Value))));
+                Valores.Enqueue((valor, tags.ToArray().ToDictionary(t => t.Key, t => t.Value))));
             _listener.Start();
         }
 

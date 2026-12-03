@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 
 namespace M8.Notificaciones.Tests;
 
+[Collection(nameof(MedicionesTests))]
 public class SoporteControllerTests
 {
     private const string Ruta = "/api/v1/tickets";

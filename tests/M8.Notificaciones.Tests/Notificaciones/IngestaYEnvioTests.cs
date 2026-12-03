@@ -9,11 +9,13 @@ using M8.Notificaciones.Api.Features.Notificaciones.Entities;
 using M8.Notificaciones.Api.Features.Notificaciones.Envio;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 using M8.Notificaciones.Tests.Viajes;
 
 namespace M8.Notificaciones.Tests.Notificaciones;
 
 /// <summary>Ingesta de eventos y política de envío, sin HTTP (EF InMemory y reloj controlado).</summary>
+[Collection(nameof(MedicionesTests))]
 public class IngestaYEnvioTests
 {
     private static readonly OpcionesNotificaciones Opciones = new()

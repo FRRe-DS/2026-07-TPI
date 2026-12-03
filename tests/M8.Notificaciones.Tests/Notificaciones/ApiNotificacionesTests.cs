@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using M8.Notificaciones.Api.Features.Notificaciones.Dominio;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 
 namespace M8.Notificaciones.Tests.Notificaciones;
 
@@ -12,6 +13,7 @@ namespace M8.Notificaciones.Tests.Notificaciones;
 /// pipeline HTTP real: autenticación JWT, roles, X-Request-Id, problem+json,
 /// idempotencia y los códigos del contrato.
 /// </summary>
+[Collection(nameof(MedicionesTests))]
 public class ApiNotificacionesTests : IClassFixture<ApiNotificacionesTests.Api>
 {
     public sealed class Api : ApiDePrueba { }

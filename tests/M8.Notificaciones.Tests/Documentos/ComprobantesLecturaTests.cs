@@ -13,9 +13,11 @@ using M8.Notificaciones.Api.Features.Documentos.Entities;
 using M8.Notificaciones.Api.Features.Documentos.Services;
 using M8.Notificaciones.Api.Infrastructure.Persistence;
 using M8.Notificaciones.Tests.Notificaciones.Apoyo;
+using M8.Notificaciones.Tests.Observability;
 
 namespace M8.Notificaciones.Tests.Documentos;
 
+[Collection(nameof(MedicionesTests))]
 public sealed class ComprobantesLecturaTests
 {
     static ComprobantesLecturaTests()
